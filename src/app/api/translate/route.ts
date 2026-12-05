@@ -23,7 +23,13 @@ async function translateText(text: string, targetLang: TargetLang): Promise<stri
     )}&dt=t&q=${encodeURIComponent(trimmed)}`;
 
     const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return trimmed;
+    
+    // 👇 이 로그 2줄을 추가해 주세요!
+    console.log(`[번역 요청] 언어: ${targetLang}, 상태코드: ${res.status}`);
+    if (!res.ok) {
+      console.log(`[번역 실패 본문]:`, await res.text());
+      return trimmed;
+    }
 
     const data = await res.json();
     if (Array.isArray(data?.[0])) {
