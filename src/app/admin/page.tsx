@@ -10,11 +10,37 @@ interface StatsSummary {
   clicks: number;
 }
 
-// 요금표 동적 행 인터페이스
 interface PriceTableRow {
-  category: string; // 클럽: 위치/구분, 마사지: 코스명
-  detail: string;   // 클럽: 주종/세트구성, 마사지: 소요시간
-  price: string;    // 금액
+  category: string;
+  detail: string;
+  price: string;
+}
+
+interface SpotListItem {
+  id: string;
+  slug: string;
+  category_key: string;
+  region_key: string;
+  hours?: string;
+  phone?: string;
+  image_url?: string;
+  kakao_id?: string;
+  line_id?: string;
+  wechat_id?: string;
+  instagram_id?: string;
+  translation?: {
+    name: string;
+    description?: string;
+    location?: string;
+    subway?: string;
+    early_price?: string;
+    early_desc?: string;
+    regular_price?: string;
+    regular_desc?: string;
+    table_rows?: PriceTableRow[];
+    features?: string[];
+    notices?: string[];
+  };
 }
 
 export default function AdminPage() {
@@ -22,7 +48,15 @@ export default function AdminPage() {
   const [statsLoading, setStatsLoading] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // 기본 정보
+  // 등록된 매장 목록 모달 상태
+  const [showSpotListModal, setShowSpotListModal] = useState(false);
+  const [spotList, setSpotList] = useState<SpotListItem[]>([]);
+  const [spotListLoading, setSpotListLoading] = useState(false);
+
+  // 수정 모드 관리 (null이면 신규 등록 모드)
+  const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
+
+  // 폼 입력 상태
   const [slug, setSlug] = useState('');
   const [nameKo, setNameKo] = useState('');
   const [industryType, setIndustryType] = useState<'karaoke' | 'club' | 'massage' | 'custom'>('karaoke');
@@ -59,7 +93,6 @@ export default function AdminPage() {
   const [featuresText, setFeaturesText] = useState('사전 예약 우대 시스템\n쾌적한 프라이빗 단독 공간');
   const [noticeText, setNoticeText] = useState('신분증(주민등록증/여권) 필수 지참\n만 20세 이상 입장 가능');
 
-  // 업종 탭 변경 시 기본값 세팅 핸들러
   const handleIndustryChange = (type: 'karaoke' | 'club' | 'massage' | 'custom') => {
     setIndustryType(type);
     if (type === 'karaoke') {
@@ -117,9 +150,126 @@ export default function AdminPage() {
     }
   }, []);
 
+  // 등록된 매장 전체 불러오기
+  const fetchSpotList = async () => {
+    if (!supabase) return;
+    setSpotListLoading(true);
+    try {
+      const { data: spots, error: spotsErr } = await supabase
+        .from('spots')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (spotsErr) throw spotsErr;
+
+      const { data: trans, error: transErr } = await supabase
+        .from('spot_translations')
+        .select('*')
+        .eq('lang', 'ko');
+
+      if (transErr) throw transErr;
+
+      const transMap: Record<string, any> = {};
+      trans?.forEach((t) => {
+        transMap[t.spot_id] = t;
+      });
+
+      const merged: SpotListItem[] = (spots || []).map((s) => ({
+        ...s,
+        translation: transMap[s.id] || { name: s.slug },
+      }));
+
+      setSpotList(merged);
+    } catch (err: any) {
+      alert(`매장 목록 조회 실패: ${err.message || '오류 발생'}`);
+    } finally {
+      setSpotListLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchStats();
   }, [fetchStats]);
+
+  // 매장 수정 버튼 클릭 시 폼에 기존 정보 채우기
+  const handleEditClick = (item: SpotListItem) => {
+    setEditingSpotId(item.id);
+    setSlug(item.slug || '');
+    setNameKo(item.translation?.name || '');
+    setCategoryInput(item.category_key || '가라오케 · KTV');
+    setRegionInput(item.region_key || '강남 / 역삼');
+    setHours(item.hours || '365일 24시간 연중무휴');
+    setLocation(item.translation?.location || '');
+    setSubway(item.translation?.subway || '');
+    setImageUrl(item.image_url || '');
+    setImageFile(null);
+    setPhone(item.phone || '010-7683-5819');
+    setKakaoId(item.kakao_id || '');
+    setLineId(item.line_id || '');
+    setWechatId(item.wechat_id || '');
+    setInstagramId(item.instagram_id || '');
+
+    if (item.category_key.includes('가라오케') || item.category_key.includes('KTV')) {
+      setIndustryType('karaoke');
+      setEarlyPrice(item.translation?.early_price || '270,000원');
+      setEarlyDesc(item.translation?.early_desc || '주대 10만 + TC 12만 + 룸비 5만');
+      setRegularPrice(item.translation?.regular_price || '300,000원');
+      setRegularDesc(item.translation?.regular_desc || '주대 13만 + TC 12만 + 룸비 5만');
+    } else if (item.category_key.includes('클럽')) {
+      setIndustryType('club');
+      if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
+        setTableRows(item.translation.table_rows);
+      }
+    } else if (item.category_key.includes('마사지')) {
+      setIndustryType('massage');
+      if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
+        setTableRows(item.translation.table_rows);
+      }
+    } else {
+      setIndustryType('custom');
+      if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
+        setTableRows(item.translation.table_rows);
+      }
+    }
+
+    if (item.translation?.features) {
+      setFeaturesText(item.translation.features.join('\n'));
+    }
+    if (item.translation?.notices) {
+      setNoticeText(item.translation.notices.join('\n'));
+    }
+
+    setShowSpotListModal(false);
+    window.scrollTo({ top: 350, behavior: 'smooth' });
+  };
+
+  // 매장 삭제 실행
+  const handleDeleteClick = async (spotId: string, spotName: string) => {
+    if (!supabase) return;
+    const confirmDelete = window.confirm(`[${spotName}] 매장을 완전히 삭제하시겠습니까?\n관련 번역 및 통계 데이터가 모두 삭제됩니다.`);
+    if (!confirmDelete) return;
+
+    try {
+      await supabase.from('spot_translations').delete().eq('spot_id', spotId);
+      const { error: spotErr } = await supabase.from('spots').delete().eq('id', spotId);
+      if (spotErr) throw spotErr;
+
+      alert(`[${spotName}] 매장이 삭제되었습니다.`);
+      fetchSpotList();
+      fetchStats();
+      if (editingSpotId === spotId) resetForm();
+    } catch (err: any) {
+      alert(`삭제 실패: ${err.message || '오류 발생'}`);
+    }
+  };
+
+  const resetForm = () => {
+    setEditingSpotId(null);
+    setSlug('');
+    setNameKo('');
+    setImageFile(null);
+    setImageUrl('');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,86 +286,156 @@ export default function AdminPage() {
         finalImageUrl = await uploadSpotImage(imageFile);
       }
 
-      // 1. spots 마스터 테이블 저장
-      const { data: spotData, error: spotError } = await supabase
-        .from('spots')
-        .insert({
-          slug,
-          category_key: categoryInput,
-          region_key: regionInput,
-          image_url: finalImageUrl || null,
-          hours,
-          phone,
-          kakao_id: kakaoId || null,
-          line_id: lineId || null,
-          wechat_id: wechatId || null,
-          instagram_id: instagramId || null,
-        })
-        .select()
-        .single();
-
-      if (spotError) throw spotError;
-
       const parsedFeatures = featuresText.split('\n').map((s) => s.trim()).filter(Boolean);
       const parsedNotices = noticeText.split('\n').map((s) => s.trim()).filter(Boolean);
 
-      // 2. 한국어 기준 translation 데이터
-      const baseKoRow = {
-        spot_id: spotData.id,
-        lang: 'ko',
-        name: nameKo,
-        category_name: categoryInput,
-        region_name: regionInput,
-        title: `${nameKo} - K-SPOT 예약 안내`,
-        description: `${nameKo} ${categoryInput} 상세 안내 및 가격 정보입니다.`,
-        location,
-        subway,
-        payment_method: '현금 / 카드 / 계좌이체',
-        price_guide: industryType === 'karaoke' ? `${earlyPrice} ~ ${regularPrice}` : (tableRows[0]?.price || '문의'),
-        early_price: industryType === 'karaoke' ? earlyPrice : null,
-        early_desc: industryType === 'karaoke' ? earlyDesc : null,
-        regular_price: industryType === 'karaoke' ? regularPrice : null,
-        regular_desc: industryType === 'karaoke' ? regularDesc : null,
-        table_rows: industryType === 'karaoke' ? [] : tableRows,
-        features: parsedFeatures,
-        notices: parsedNotices,
-      };
+      if (editingSpotId) {
+        // --- [수정 모드: UPDATE] ---
+        const { error: updateSpotErr } = await supabase
+          .from('spots')
+          .update({
+            slug,
+            category_key: categoryInput,
+            region_key: regionInput,
+            image_url: finalImageUrl || null,
+            hours,
+            phone,
+            kakao_id: kakaoId || null,
+            line_id: lineId || null,
+            wechat_id: wechatId || null,
+            instagram_id: instagramId || null,
+          })
+          .eq('id', editingSpotId);
 
-      let translationRows = [baseKoRow];
+        if (updateSpotErr) throw updateSpotErr;
 
-      // 3. 다국어 자동 번역 생성
-      try {
-        const res = await fetch('/api/translate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(baseKoRow),
-        });
+        const baseKoRow = {
+          name: nameKo,
+          category_name: categoryInput,
+          region_name: regionInput,
+          title: `${nameKo} - K-SPOT 예약 안내`,
+          description: `${nameKo} ${categoryInput} 상세 안내 및 가격 정보입니다.`,
+          location,
+          subway,
+          payment_method: '현금 / 카드 / 계좌이체',
+          price_guide: industryType === 'karaoke' ? `${earlyPrice} ~ ${regularPrice}` : (tableRows[0]?.price || '문의'),
+          early_price: industryType === 'karaoke' ? earlyPrice : null,
+          early_desc: industryType === 'karaoke' ? earlyDesc : null,
+          regular_price: industryType === 'karaoke' ? regularPrice : null,
+          regular_desc: industryType === 'karaoke' ? regularDesc : null,
+          table_rows: industryType === 'karaoke' ? [] : tableRows,
+          features: parsedFeatures,
+          notices: parsedNotices,
+        };
 
-        if (res.ok) {
-          const data = await res.json();
-          const autoMap = data?.translations || {};
-          const extraRows = Object.values(autoMap).map((item: any) => ({
-            ...item,
-            spot_id: spotData.id,
-            table_rows: item.table_rows || baseKoRow.table_rows,
-          }));
-          translationRows = [baseKoRow, ...extraRows];
+        const { error: trKoUpdateErr } = await supabase
+          .from('spot_translations')
+          .update(baseKoRow)
+          .eq('spot_id', editingSpotId)
+          .eq('lang', 'ko');
+
+        if (trKoUpdateErr) throw trKoUpdateErr;
+
+        // 다국어 자동 번역 갱신
+        try {
+          const res = await fetch('/api/translate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(baseKoRow),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const autoMap = data?.translations || {};
+            for (const langKey of Object.keys(autoMap)) {
+              await supabase
+                .from('spot_translations')
+                .update({
+                  ...autoMap[langKey],
+                  table_rows: autoMap[langKey].table_rows || baseKoRow.table_rows,
+                })
+                .eq('spot_id', editingSpotId)
+                .eq('lang', langKey);
+            }
+          }
+        } catch (trErr) {
+          console.warn('다국어 업데이트 번역 건너뜀:', trErr);
         }
-      } catch (trErr) {
-        console.warn('번역 API 건너뜀:', trErr);
+
+        alert(`[${nameKo}] 매장 정보가 성공적으로 수정되었습니다!`);
+      } else {
+        // --- [신규 등록 모드: INSERT] ---
+        const { data: spotData, error: spotError } = await supabase
+          .from('spots')
+          .insert({
+            slug,
+            category_key: categoryInput,
+            region_key: regionInput,
+            image_url: finalImageUrl || null,
+            hours,
+            phone,
+            kakao_id: kakaoId || null,
+            line_id: lineId || null,
+            wechat_id: wechatId || null,
+            instagram_id: instagramId || null,
+          })
+          .select()
+          .single();
+
+        if (spotError) throw spotError;
+
+        const baseKoRow = {
+          spot_id: spotData.id,
+          lang: 'ko',
+          name: nameKo,
+          category_name: categoryInput,
+          region_name: regionInput,
+          title: `${nameKo} - K-SPOT 예약 안내`,
+          description: `${nameKo} ${categoryInput} 상세 안내 및 가격 정보입니다.`,
+          location,
+          subway,
+          payment_method: '현금 / 카드 / 계좌이체',
+          price_guide: industryType === 'karaoke' ? `${earlyPrice} ~ ${regularPrice}` : (tableRows[0]?.price || '문의'),
+          early_price: industryType === 'karaoke' ? earlyPrice : null,
+          early_desc: industryType === 'karaoke' ? earlyDesc : null,
+          regular_price: industryType === 'karaoke' ? regularPrice : null,
+          regular_desc: industryType === 'karaoke' ? regularDesc : null,
+          table_rows: industryType === 'karaoke' ? [] : tableRows,
+          features: parsedFeatures,
+          notices: parsedNotices,
+        };
+
+        let translationRows = [baseKoRow];
+
+        try {
+          const res = await fetch('/api/translate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(baseKoRow),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const autoMap = data?.translations || {};
+            const extraRows = Object.values(autoMap).map((item: any) => ({
+              ...item,
+              spot_id: spotData.id,
+              table_rows: item.table_rows || baseKoRow.table_rows,
+            }));
+            translationRows = [baseKoRow, ...extraRows];
+          }
+        } catch (trErr) {
+          console.warn('번역 API 건너뜀:', trErr);
+        }
+
+        const { error: trError } = await supabase.from('spot_translations').insert(translationRows);
+        if (trError) throw trError;
+
+        alert(`[${nameKo}] 매장이 정상 등록되었습니다!`);
       }
 
-      const { error: trError } = await supabase.from('spot_translations').insert(translationRows);
-      if (trError) throw trError;
-
-      alert(`[${nameKo}] (${categoryInput}) 매장이 정상 등록되었습니다!`);
-      setSlug('');
-      setNameKo('');
-      setImageFile(null);
-      setImageUrl('');
+      resetForm();
       fetchStats();
     } catch (err: any) {
-      alert(`등록 실패: ${err.message || '오류 발생'}`);
+      alert(`작업 실패: ${err.message || '오류 발생'}`);
     } finally {
       setLoading(false);
     }
@@ -224,19 +444,96 @@ export default function AdminPage() {
   return (
     <div style={{ backgroundColor: '#0f172a', color: '#f8fafc', minHeight: '100vh', padding: '32px 20px', fontFamily: 'sans-serif' }}>
       <div style={{ maxWidth: '860px', margin: '0 auto' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '24px' }}>
-          K-SPOT 업종별 맞춤 관리자 콘솔
-        </h1>
+        
+        {/* 상단 헤더 & 매장 관리 버튼 */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: 'bold', color: '#38bdf8', margin: 0 }}>
+            K-SPOT 통합 관리자 콘솔
+          </h1>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setShowSpotListModal(true);
+                fetchSpotList();
+              }}
+              style={{
+                background: '#3b82f6',
+                color: '#fff',
+                border: 'none',
+                padding: '9px 16px',
+                borderRadius: '8px',
+                fontSize: '13px',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+              }}
+            >
+              🏢 등록된 매장 목록 / 수정 · 삭제
+            </button>
+            <a
+              href="/ko"
+              style={{
+                background: '#1e293b',
+                color: '#94a3b8',
+                padding: '9px 14px',
+                borderRadius: '8px',
+                textDecoration: 'none',
+                fontSize: '13px',
+                border: '1px solid #334155',
+              }}
+            >
+              메인 사이트 이동 →
+            </a>
+          </div>
+        </div>
 
-        {/* 신규 매장 종합 등록 폼 */}
+        {/* 매장별 반응 현황 */}
+        <section style={{ background: '#1e293b', borderRadius: '14px', padding: '20px', marginBottom: '32px', border: '1px solid #334155' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+            <h2 style={{ fontSize: '17px', fontWeight: 'bold', margin: 0 }}>📊 실시간 매장별 반응 현황</h2>
+            <button
+              type="button"
+              onClick={fetchStats}
+              style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '7px 14px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
+            >
+              {statsLoading ? '조회 중...' : '새로고침'}
+            </button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '12px' }}>
+            {stats.map((s) => (
+              <div key={s.spot_slug} style={{ background: '#0f172a', padding: '14px', borderRadius: '10px', border: '1px solid #334155' }}>
+                <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '6px' }}>{s.spot_slug}</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#cbd5e1' }}>
+                  <span>상세 조회: <strong>{s.views}회</strong></span>
+                  <span>문의 클릭: <strong style={{ color: '#10b981' }}>{s.clicks}회</strong></span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* 매장 등록 / 수정 폼 */}
         <section style={{ background: '#1e293b', borderRadius: '14px', padding: '24px', border: '1px solid #334155' }}>
-          <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '18px' }}>➕ 신규 매장 등록</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: 'bold', margin: 0 }}>
+              {editingSpotId ? `✏️ [${nameKo}] 매장 정보 수정 중` : '➕ 신규 매장 종합 등록'}
+            </h2>
+            {editingSpotId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                style={{ background: '#475569', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
+              >
+                신규 등록으로 돌아가기
+              </button>
+            )}
+          </div>
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            {/* 업종 탭 선택기 */}
+            {/* 1. 업종 탭 선택기 */}
             <div>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '8px' }}>
-                1. 업종 분류 선택 (선택 시 요금 입력창이 자동 변경됩니다)
+                1. 업종 분류 선택 (선택 시 요금 입력창 자동 변경)
               </label>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 {[
@@ -273,7 +570,7 @@ export default function AdminPage() {
                 <input
                   type="text"
                   required
-                  placeholder="예: gangnam-race"
+                  placeholder="예: gangnam-saraitne"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value.trim().toLowerCase())}
                   style={{ width: '100%', padding: '10px', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155', color: '#fff' }}
@@ -284,7 +581,7 @@ export default function AdminPage() {
                 <input
                   type="text"
                   required
-                  placeholder="예: 클럽 레이스"
+                  placeholder="예: 살아있네 가라오케"
                   value={nameKo}
                   onChange={(e) => setNameKo(e.target.value)}
                   style={{ width: '100%', padding: '10px', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155', color: '#fff' }}
@@ -314,6 +611,30 @@ export default function AdminPage() {
               </div>
             </div>
 
+            {/* 주소 및 지하철 정보 */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>주소 (구글 지도 연동용)</label>
+                <input
+                  type="text"
+                  placeholder="서울특별시 강남구 테헤란로..."
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155', color: '#fff' }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>가까운 지하철역/출구</label>
+                <input
+                  type="text"
+                  placeholder="선릉역 1번 출구 도보 5분"
+                  value={subway}
+                  onChange={(e) => setSubway(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155', color: '#fff' }}
+                />
+              </div>
+            </div>
+
             {/* 대표 이미지 파일 첨부 */}
             <div style={{ background: '#0f172a', padding: '14px', borderRadius: '10px', border: '1px solid #334155' }}>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '6px' }}>
@@ -327,7 +648,7 @@ export default function AdminPage() {
               />
               <input
                 type="text"
-                placeholder="또는 외부 이미지 https:// URL 입력"
+                placeholder="또는 기존 등록된 https:// 이미지 URL"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 style={{ width: '100%', padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff' }}
@@ -371,15 +692,12 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* ------------------------------------------------------------- */}
-            {/* 업종별 요금/구성 조건부 렌더링 블록 */}
-            {/* ------------------------------------------------------------- */}
+            {/* 맞춤 요금표 입력 블록 */}
             <div style={{ background: '#0f172a', padding: '16px', borderRadius: '10px', border: '1px solid #38bdf8' }}>
               <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '12px' }}>
                 💰 {categoryInput} 맞춤 요금 및 구성표 입력
               </div>
 
-              {/* A. 가라오케 선택 시 */}
               {industryType === 'karaoke' && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                   <div>
@@ -419,7 +737,6 @@ export default function AdminPage() {
                 </div>
               )}
 
-              {/* B. 클럽 / 마사지 / 기타 선택 시: 동적 테이블 행 추가 방식 */}
               {industryType !== 'karaoke' && (
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
@@ -503,7 +820,7 @@ export default function AdminPage() {
                 marginTop: '12px',
                 padding: '16px',
                 borderRadius: '8px',
-                background: loading ? '#475569' : '#2563eb',
+                background: loading ? '#475569' : editingSpotId ? '#10b981' : '#2563eb',
                 border: 'none',
                 color: '#fff',
                 fontSize: '16px',
@@ -511,10 +828,132 @@ export default function AdminPage() {
                 cursor: loading ? 'not-allowed' : 'pointer',
               }}
             >
-              {loading ? '이미지 업로드 및 5개 언어 자동 번역 생성 중...' : '매장 전체 정보 등록하기'}
+              {loading
+                ? '저장 및 5개 언어 자동 번역 생성 중...'
+                : editingSpotId
+                ? `[${nameKo}] 매장 정보 업데이트 (수정 완료)`
+                : '매장 전체 정보 등록하기'}
             </button>
           </form>
         </section>
+
+        {/* ------------------------------------------------------------- */}
+        {/* 등록된 매장 관리 모달 창 */}
+        {/* ------------------------------------------------------------- */}
+        {showSpotListModal && (
+          <div
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: 'rgba(0, 0, 0, 0.75)',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              zIndex: 9999,
+              padding: '20px',
+            }}
+          >
+            <div
+              style={{
+                background: '#1e293b',
+                width: '100%',
+                maxWidth: '700px',
+                maxHeight: '80vh',
+                borderRadius: '16px',
+                border: '1px solid #334155',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '18px 24px', borderBottom: '1px solid #334155' }}>
+                <h3 style={{ fontSize: '18px', fontWeight: 'bold', margin: 0, color: '#38bdf8' }}>
+                  🏢 등록된 매장 목록 ({spotList.length}개)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowSpotListModal(false)}
+                  style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '20px', cursor: 'pointer' }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div style={{ padding: '20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {spotListLoading ? (
+                  <div style={{ textAlign: 'center', padding: '40px', color: '#94a3b8' }}>매장 목록을 불러오는 중...</div>
+                ) : spotList.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '40px', color: '#94a3b8' }}>등록된 매장이 없습니다.</div>
+                ) : (
+                  spotList.map((spot) => (
+                    <div
+                      key={spot.id}
+                      style={{
+                        background: '#0f172a',
+                        border: '1px solid #334155',
+                        borderRadius: '10px',
+                        padding: '16px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#fff', marginBottom: '4px' }}>
+                          {spot.translation?.name || spot.slug}
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#94a3b8', display: 'flex', gap: '10px' }}>
+                          <span>슬러그: <code style={{ color: '#38bdf8' }}>{spot.slug}</code></span>
+                          <span>업종: {spot.category_key}</span>
+                          <span>지역: {spot.region_key}</span>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleEditClick(spot)}
+                          style={{
+                            background: '#0284c7',
+                            color: '#fff',
+                            border: 'none',
+                            padding: '8px 14px',
+                            borderRadius: '6px',
+                            fontSize: '12px',
+                            fontWeight: 'bold',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          수정
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteClick(spot.id, spot.translation?.name || spot.slug)}
+                          style={{
+                            background: '#dc2626',
+                            color: '#fff',
+                            border: 'none',
+                            padding: '8px 14px',
+                            borderRadius: '6px',
+                            fontSize: '12px',
+                            fontWeight: 'bold',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          삭제
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
       </div>
     </div>
   );
