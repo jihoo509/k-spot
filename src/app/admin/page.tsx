@@ -29,6 +29,7 @@ interface SpotListItem {
   line_id?: string;
   wechat_id?: string;
   instagram_id?: string;
+  whatsapp?: string;
   translation?: {
     name: string;
     description?: string;
@@ -109,6 +110,7 @@ export default function AdminPage() {
   const [lineId, setLineId] = useState('');
   const [wechatId, setWechatId] = useState('');
   const [instagramId, setInstagramId] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
 
   const [tableRows, setTableRows] = useState<PriceTableRow[]>(getDefaultTableRowsByIndustry('karaoke'));
 
@@ -275,6 +277,7 @@ export default function AdminPage() {
     setLineId(item.line_id || '');
     setWechatId(item.wechat_id || '');
     setInstagramId(item.instagram_id || '');
+    setWhatsapp(item.whatsapp || '');
 
     if (item.translation?.features) {
       setFeaturesText(item.translation.features.join('\n'));
@@ -417,6 +420,7 @@ export default function AdminPage() {
         line_id: lineId.trim() || null,
         wechat_id: wechatId.trim() || null,
         instagram_id: cleanInstagramId || null,
+        whatsapp: whatsapp.trim().replace(/[^0-9]/g, '') || null,
       };
 
       let targetSpotId = editingSpotId;
@@ -438,7 +442,7 @@ export default function AdminPage() {
         if (insertSpotErr) throw insertSpotErr;
         targetSpotId = newSpot.id;
       }
-      
+
       const baseKoRow = {
         spot_id: targetSpotId,
         lang: 'ko',
@@ -724,13 +728,20 @@ export default function AdminPage() {
                   onChange={(e) => setLineId(e.target.value)}
                   style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff' }}
                 />
+               <input
+                  type="text"
+                  placeholder="인스타그램 ID (예: bom_karaoke)"
+                  value={instagramId}
+                  onChange={(e) => setInstagramId(e.target.value)}
+                  style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff' }}
+                />
                 <input
-  type="text"
-  placeholder="인스타그램 ID (예: bom_karaoke)"
-  value={instagramId}
-  onChange={(e) => setInstagramId(e.target.value)}
-  style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff' }}
-/>
+                  type="text"
+                  placeholder="WhatsApp 번호 (예: 821076835819)"
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff' }}
+                />
               </div>
             </div>
 

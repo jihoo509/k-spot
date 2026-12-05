@@ -7,6 +7,7 @@ export interface ContactChannel {
   label: string;
   type: 'tel' | 'kakao' | 'line' | 'wechat' | 'whatsapp' | 'instagram';
   link: string;
+  accountDisplay?: string; // 모달 상단에 띄울 매장 계정/ID
 }
 
 interface BookingModalProps {
@@ -25,8 +26,13 @@ const MODAL_I18N: Record<string, any> = {
     time: '방문 시간',
     guests: '방문 인원',
     unit: '명',
-    copyNotice: '내용이 복사되었습니다. 열리는 메신저에 붙여넣어 주세요!',
-    copyBtn: (channelLabel: string) => `복사 후 ${channelLabel} 이동`,
+    previewTag: '미리보기 (전송 양식)',
+    copyInquiryBtn: '📋 문의 내용 복사',
+    copyAccountBtn: '🆔 매장 계정 복사',
+    copiedText: '복사 완료! ✔',
+    actionBtn: (channelLabel: string) => `${channelLabel} 이동하기 ↗`,
+    accountLabel: '상담 채널 계정',
+    guideTip: '💡 메신저로 이동 후 복사한 아이디를 검색하거나 문의 내용을 붙여넣어 주세요.',
     headerTag: '[K-SPOT 문의]',
   },
   ja: {
@@ -35,8 +41,13 @@ const MODAL_I18N: Record<string, any> = {
     time: 'ご来店時間',
     guests: 'ご利用人数',
     unit: '名',
-    copyNotice: 'お問い合わせ内容をコピーしました。メッセージに貼り付けてください！',
-    copyBtn: (channelLabel: string) => `コピーして ${channelLabel} へ`,
+    previewTag: 'プレビュー（送信内容）',
+    copyInquiryBtn: '📋 お問い合わせ内容をコピー',
+    copyAccountBtn: '🆔 店舗アカウントをコピー',
+    copiedText: 'コピー完了! ✔',
+    actionBtn: (channelLabel: string) => `${channelLabel} を開く ↗`,
+    accountLabel: 'お問い合わせ窓口',
+    guideTip: '💡 アプリが開いたら、コピーしたIDで検索またはメッセージを貼り付けてください。',
     headerTag: '[K-SPOT 予約・問合せ]',
   },
   'zh-tw': {
@@ -45,8 +56,13 @@ const MODAL_I18N: Record<string, any> = {
     time: '預計到訪時間',
     guests: '到訪人數',
     unit: '位',
-    copyNotice: '諮詢內容已複製，請在開啟的對話視窗中貼上發送！',
-    copyBtn: (channelLabel: string) => `複製並前往 ${channelLabel}`,
+    previewTag: '預覽（傳送格式）',
+    copyInquiryBtn: '📋 複製諮詢內容',
+    copyAccountBtn: '🆔 複製門市帳號',
+    copiedText: '已複製! ✔',
+    actionBtn: (channelLabel: string) => `前往 ${channelLabel} ↗`,
+    accountLabel: '諮詢帳號',
+    guideTip: '💡 前往通訊軟體後，可搜尋貼上帳號或直接貼上諮詢訊息。',
     headerTag: '[K-SPOT 預約諮詢]',
   },
   'zh-cn': {
@@ -55,8 +71,13 @@ const MODAL_I18N: Record<string, any> = {
     time: '预计到店时间',
     guests: '到店人数',
     unit: '人',
-    copyNotice: '咨询信息已复制，请在打开的客服对话框中粘贴发送！',
-    copyBtn: (channelLabel: string) => `复制并前往 ${channelLabel}`,
+    previewTag: '预览（发送格式）',
+    copyInquiryBtn: '📋 复制咨询内容',
+    copyAccountBtn: '🆔 复制门店账号',
+    copiedText: '已复制! ✔',
+    actionBtn: (channelLabel: string) => `前往 ${channelLabel} ↗`,
+    accountLabel: '咨询账号',
+    guideTip: '💡 进入微信/对应平台后，粘贴账号搜索添加，或直接粘贴咨询文本发送。',
     headerTag: '[K-SPOT 预订咨询]',
   },
   en: {
@@ -65,8 +86,13 @@ const MODAL_I18N: Record<string, any> = {
     time: 'Visit Time',
     guests: 'Party Size',
     unit: 'pax',
-    copyNotice: 'Inquiry details copied! Please paste them into the chat window.',
-    copyBtn: (channelLabel: string) => `Copy & Open ${channelLabel}`,
+    previewTag: 'Preview (Message Format)',
+    copyInquiryBtn: '📋 Copy Message',
+    copyAccountBtn: '🆔 Copy Account ID',
+    copiedText: 'Copied! ✔',
+    actionBtn: (channelLabel: string) => `Open ${channelLabel} ↗`,
+    accountLabel: 'Contact Account',
+    guideTip: '💡 Open the app and paste the copied ID or inquiry message.',
     headerTag: '[K-SPOT Visit Inquiry]',
   },
 };
@@ -91,35 +117,79 @@ export default function BookingModal({
   lang,
   channel,
 }: BookingModalProps) {
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  });
+
+  const [selectedTime, setSelectedTime] = useState(() => {
+    const now = new Date();
+    const roundedMin = Math.ceil(now.getMinutes() / 15) * 15;
+    const initDate = new Date(now);
+    initDate.setMinutes(roundedMin);
+    const initTimeStr = `${String(initDate.getHours()).padStart(2, '0')}:${String(
+      initDate.getMinutes()
+    ).padStart(2, '0')}`;
+    return TIME_OPTIONS.includes(initTimeStr) ? initTimeStr : '21:00';
+  });
+
+  const [selectedGuests, setSelectedGuests] = useState('2');
+  const [copiedInquiry, setCopiedInquiry] = useState(false);
+  const [copiedAccount, setCopiedAccount] = useState(false);
+
   if (!isOpen || !channel) return null;
 
   const t = MODAL_I18N[lang] || MODAL_I18N.ko;
-
-  const now = new Date();
-  const todayStr = now.toISOString().split('T')[0];
-
-  const currentMinutes = now.getMinutes();
-  const roundedMin = Math.ceil(currentMinutes / 15) * 15;
-  const initDate = new Date(now);
-  initDate.setMinutes(roundedMin);
-  initDate.setSeconds(0);
-
-  const initTimeStr = `${String(initDate.getHours()).padStart(2, '0')}:${String(
-    initDate.getMinutes()
-  ).padStart(2, '0')}`;
-
-  const [selectedDate, setSelectedDate] = useState(todayStr);
-  const [selectedTime, setSelectedTime] = useState(
-    TIME_OPTIONS.includes(initTimeStr) ? initTimeStr : '21:00'
-  );
-  const [selectedGuests, setSelectedGuests] = useState('2');
 
   const inquiryText = `${t.headerTag}
 - 매장: ${spotName}
 - 날짜: ${selectedDate}
 - 시간: ${selectedTime}
-- 인원: ${selectedGuests}${t.unit}`;
+- 인원: ${selectedGuests} ${t.unit}`;
 
+  // 채널 계정 표시값 파싱
+  const getAccountValue = () => {
+    if (channel.accountDisplay) return channel.accountDisplay;
+    if (channel.type === 'instagram') {
+      return (channel.link || '').replace('https://ig.me/m/', '').replace(/\/$/, '');
+    }
+    if (channel.type === 'wechat') {
+      return (channel.link || '').replace('weixin://dl/chat?', '');
+    }
+    if (channel.type === 'line' && channel.link.includes('~')) {
+      return channel.link.split('~')[1];
+    }
+    return '';
+  };
+
+  const accountValue = getAccountValue();
+
+  // 1. 문의 내용 복사 핸들러
+  const handleCopyInquiry = async () => {
+    try {
+      await navigator.clipboard.writeText(inquiryText);
+      setCopiedInquiry(true);
+      setTimeout(() => setCopiedInquiry(false), 2000);
+    } catch (e) {
+      console.error(e);
+      alert('복사에 실패했습니다.');
+    }
+  };
+
+  // 2. 계정 ID 복사 핸들러
+  const handleCopyAccount = async () => {
+    if (!accountValue) return;
+    try {
+      await navigator.clipboard.writeText(accountValue);
+      setCopiedAccount(true);
+      setTimeout(() => setCopiedAccount(false), 2000);
+    } catch (e) {
+      console.error(e);
+      alert('계정 복사에 실패했습니다.');
+    }
+  };
+
+  // 3. 메신저 실행 (클릭 시에도 모달을 닫지 않음)
   const handleAction = async () => {
     trackEvent({
       eventType: 'contact_click',
@@ -128,9 +198,11 @@ export default function BookingModal({
       channel: channel.type,
     });
 
+    // 편의를 위해 문의 내용을 기본 클립보드에 자동 복사
     try {
       await navigator.clipboard.writeText(inquiryText);
-      alert(t.copyNotice);
+      setCopiedInquiry(true);
+      setTimeout(() => setCopiedInquiry(false), 2000);
     } catch (e) {
       console.error(e);
     }
@@ -138,10 +210,10 @@ export default function BookingModal({
     if (channel.type === 'tel') {
       window.location.href = channel.link;
     } else {
-      window.open(channel.link, '_blank');
+      window.open(channel.link, '_blank', 'noopener,noreferrer');
     }
 
-    onClose();
+    // 모달을 유지하기 위해 onClose()를 호출하지 않습니다.
   };
 
   return (
@@ -168,13 +240,16 @@ export default function BookingModal({
           background: '#1e293b',
           borderRadius: '16px',
           padding: '22px',
-          maxWidth: '400px',
+          maxWidth: '420px',
           width: '100%',
           border: '1px solid #334155',
           color: '#f8fafc',
           boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5)',
+          maxHeight: '90vh',
+          overflowY: 'auto',
         }}
       >
+        {/* 상단 헤더 */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{ fontSize: '12px', background: '#0284c7', color: '#fff', padding: '3px 8px', borderRadius: '6px', fontWeight: 'bold' }}>
@@ -185,12 +260,51 @@ export default function BookingModal({
           <button
             type="button"
             onClick={onClose}
-            style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '20px', cursor: 'pointer' }}
+            style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '20px', cursor: 'pointer', lineHeight: 1 }}
           >
             ✕
           </button>
         </div>
 
+        {/* 계정 ID가 있는 경우 (위챗, 인스타, 라인 등) 상단 원클릭 복사 배너 */}
+        {accountValue && (
+          <div
+            style={{
+              background: '#0f172a',
+              border: '1px solid #38bdf8',
+              borderRadius: '10px',
+              padding: '10px 14px',
+              marginBottom: '14px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '11px', color: '#94a3b8' }}>{t.accountLabel}</div>
+              <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#38bdf8' }}>{accountValue}</div>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyAccount}
+              style={{
+                background: copiedAccount ? '#10b981' : '#0284c7',
+                color: '#fff',
+                border: 'none',
+                padding: '6px 12px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                transition: 'background 0.2s',
+              }}
+            >
+              {copiedAccount ? t.copiedText : t.copyAccountBtn}
+            </button>
+          </div>
+        )}
+
+        {/* 방문 날짜 */}
         <div style={{ marginBottom: '12px' }}>
           <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>
             {t.date}
@@ -211,7 +325,8 @@ export default function BookingModal({
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' }}>
+        {/* 방문 시간 & 인원 */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '14px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>
               {t.time}
@@ -263,15 +378,40 @@ export default function BookingModal({
           </div>
         </div>
 
-        <div style={{ background: '#0f172a', padding: '12px', borderRadius: '8px', marginBottom: '18px', border: '1px dashed #334155' }}>
-          <div style={{ fontSize: '11px', color: '#38bdf8', marginBottom: '4px', fontWeight: 'bold' }}>
-            미리보기 (전송 양식 자동 복사)
+        {/* 문의 양식 미리보기 + 독립 복사 버튼 */}
+        <div style={{ background: '#0f172a', padding: '12px', borderRadius: '8px', marginBottom: '12px', border: '1px dashed #334155' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <span style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 'bold' }}>
+              {t.previewTag}
+            </span>
+            <button
+              type="button"
+              onClick={handleCopyInquiry}
+              style={{
+                background: copiedInquiry ? '#10b981' : '#334155',
+                color: '#fff',
+                border: 'none',
+                padding: '4px 10px',
+                borderRadius: '6px',
+                fontSize: '11px',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                transition: 'background 0.2s',
+              }}
+            >
+              {copiedInquiry ? t.copiedText : t.copyInquiryBtn}
+            </button>
           </div>
-          <pre style={{ margin: 0, fontSize: '13px', color: '#e2e8f0', whiteSpace: 'pre-wrap', fontFamily: 'sans-serif', lineHeight: '1.5' }}>
+          <pre style={{ margin: 0, fontSize: '12px', color: '#e2e8f0', whiteSpace: 'pre-wrap', fontFamily: 'sans-serif', lineHeight: '1.5' }}>
             {inquiryText}
           </pre>
         </div>
 
+        <div style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '14px', lineHeight: '1.4' }}>
+          {t.guideTip}
+        </div>
+
+        {/* 메인 실행 버튼 */}
         <button
           type="button"
           onClick={handleAction}
@@ -287,7 +427,7 @@ export default function BookingModal({
             cursor: 'pointer',
           }}
         >
-          {t.copyBtn(channel.label)}
+          {t.actionBtn(channel.label)}
         </button>
       </div>
     </div>
