@@ -826,15 +826,28 @@ async function SpotDetailContent({
      </div>
       </main>
 
-      {/* 하단 2버튼 */}
+{/* 하단 2버튼 */}
       <SpotContactBar
         lang={lang}
         spotSlug={slug}
         spotName={spot.name}
-        kakaoLink="https://open.kakao.com/"
-        lineLink="https://line.me/R/"
+        kakaoLink={
+          (spot as any).kakao_id
+            ? (spot as any).kakao_id.startsWith('http')
+              ? (spot as any).kakao_id
+              : `https://open.kakao.com/o/${(spot as any).kakao_id.replace(/^@/, '')}`
+            : 'https://open.kakao.com/'
+        }
+        lineLink={
+          (spot as any).line_id
+            ? (spot as any).line_id.startsWith('http')
+              ? (spot as any).line_id
+              : `https://line.me/R/ti/p/~${(spot as any).line_id.replace(/^@/, '')}`
+            : 'https://line.me/R/'
+        }
+        wechatId={(spot as any).wechat_id || ''}
         whatsappLink="https://wa.me/821076835819"
-        instagramId="elite_gangnam"
+        instagramId={(spot as any).instagram_id || 'elite_gangnam'}
       />
     </div>
   );

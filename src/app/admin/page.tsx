@@ -397,6 +397,14 @@ export default function AdminPage() {
         alert('번역 API와 통신할 수 없습니다.');
       }
 
+// 인스타그램 ID 입력값 정제 (@, 풀 URL, 뒤쪽 슬래시 등 제거)
+      const cleanInstagramId = instagramId
+        .trim()
+        .replace(/^@/, '')
+        .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+        .replace(/\/.*$/, '');
+
+      // 4. spots 마스터 테이블 저장 (영문 키 및 정제된 SNS ID 반영)
       const spotPayload = {
         slug,
         category_key: finalCategoryKey,
@@ -405,10 +413,10 @@ export default function AdminPage() {
         video_url: videoUrl.trim() || null,
         hours,
         phone,
-        kakao_id: kakaoId || null,
-        line_id: lineId || null,
-        wechat_id: wechatId || null,
-        instagram_id: instagramId || null,
+        kakao_id: kakaoId.trim() || null,
+        line_id: lineId.trim() || null,
+        wechat_id: wechatId.trim() || null,
+        instagram_id: cleanInstagramId || null,
       };
 
       let targetSpotId = editingSpotId;
@@ -430,7 +438,7 @@ export default function AdminPage() {
         if (insertSpotErr) throw insertSpotErr;
         targetSpotId = newSpot.id;
       }
-
+      
       const baseKoRow = {
         spot_id: targetSpotId,
         lang: 'ko',
@@ -716,6 +724,13 @@ export default function AdminPage() {
                   onChange={(e) => setLineId(e.target.value)}
                   style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff' }}
                 />
+                <input
+  type="text"
+  placeholder="인스타그램 ID (예: bom_karaoke)"
+  value={instagramId}
+  onChange={(e) => setInstagramId(e.target.value)}
+  style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff' }}
+/>
               </div>
             </div>
 
