@@ -52,6 +52,33 @@ const getDefaultBannerByIndustry = (type: 'karaoke' | 'club' | 'massage' | 'cust
   return '투명한 정찰제 운영! 아래 가격표를 확인해 주세요.';
 };
 
+const getDefaultTableRowsByIndustry = (type: 'karaoke' | 'club' | 'massage' | 'custom'): PriceTableRow[] => {
+  if (type === 'karaoke') {
+    return [
+      { category: '1인 (혼자 방문)', detail: '위스키 1B + 맥주/안주 무제한 + 룸비/TC 포함', price: '270,000원' },
+      { category: '2인 방문', detail: '기본 세트 풀구성 (초저녁/전타임 문의)', price: '390,000원' },
+      { category: '3인 방문', detail: '기본 세트 풀구성 (초저녁/전타임 문의)', price: '510,000원' },
+      { category: '4인 단체', detail: '기본 세트 풀구성 (초저녁/전타임 문의)', price: '630,000원' },
+    ];
+  }
+  if (type === 'club') {
+    return [
+      { category: '스탠딩 / 바', detail: '원프리드링크 포함', price: '30,000원' },
+      { category: '1층 메인 홀 테이블', detail: '하드 2B 세트 + 핑거푸드', price: '700,000원~' },
+      { category: '2층 VIP 부스', detail: '샴페인 2B + 보드카 1B', price: '1,500,000원~' },
+      { category: '프라이빗 VIP 룸', detail: '돔페리뇽 세트 풀구성', price: '3,000,000원~' },
+    ];
+  }
+  if (type === 'massage') {
+    return [
+      { category: '건식 딥티슈 케어', detail: '60분 (전신 집중)', price: '100,000원' },
+      { category: '시그니처 아로마 테라피', detail: '90분 (아로마 + 풋스파)', price: '140,000원' },
+      { category: 'VIP 프리미엄 스웨디시', detail: '120분 (림프 순환 케어)', price: '190,000원' },
+    ];
+  }
+  return [{ category: '기본 코스', detail: '상세 구성 입력', price: '문의' }];
+};
+
 export default function AdminPage() {
   const [stats, setStats] = useState<StatsSummary[]>([]);
   const [statsLoading, setStatsLoading] = useState(false);
@@ -83,15 +110,7 @@ export default function AdminPage() {
   const [wechatId, setWechatId] = useState('');
   const [instagramId, setInstagramId] = useState('');
 
-  const [earlyPrice, setEarlyPrice] = useState('270,000원');
-  const [earlyDesc, setEarlyDesc] = useState('주대 10만 + TC 12만 + 룸비 5만');
-  const [regularPrice, setRegularPrice] = useState('300,000원');
-  const [regularDesc, setRegularDesc] = useState('주대 13만 + TC 12만 + 룸비 5만');
-
-  const [tableRows, setTableRows] = useState<PriceTableRow[]>([
-    { category: 'VIP 테이블 (메인 홀)', detail: '하드 2바틀 + 음료/과일', price: '800,000원~' },
-    { category: 'VVIP 룸', detail: '샴페인 3바틀 + 하드 2바틀', price: '2,500,000원~' },
-  ]);
+  const [tableRows, setTableRows] = useState<PriceTableRow[]>(getDefaultTableRowsByIndustry('karaoke'));
 
   const [featuresText, setFeaturesText] = useState('사전 예약 우대 시스템\n쾌적한 프라이빗 단독 공간');
   const [noticeText, setNoticeText] = useState('신분증(주민등록증/여권) 필수 지참\n만 20세 이상 입장 가능');
@@ -99,27 +118,16 @@ export default function AdminPage() {
   const handleIndustryChange = (type: 'karaoke' | 'club' | 'massage' | 'custom') => {
     setIndustryType(type);
     setPriceBannerText(getDefaultBannerByIndustry(type));
+    setTableRows(getDefaultTableRowsByIndustry(type));
 
     if (type === 'karaoke') {
       setCategoryInput('가라오케 · KTV');
     } else if (type === 'club') {
       setCategoryInput('클럽 · 라운지');
-      setTableRows([
-        { category: '스탠딩 / 바', detail: '원프리드링크 포함', price: '30,000원' },
-        { category: '1층 메인 홀 테이블', detail: '하드 2B 세트 + 핑거푸드', price: '700,000원~' },
-        { category: '2층 VIP 부스', detail: '샴페인 2B + 보드카 1B', price: '1,500,000원~' },
-        { category: '프라이빗 VIP 룸', detail: '돔페리뇽 세트 풀구성', price: '3,000,000원~' },
-      ]);
     } else if (type === 'massage') {
       setCategoryInput('마사지 · 스파');
-      setTableRows([
-        { category: '건식 딥티슈 케어', detail: '60분 (전신 집중)', price: '100,000원' },
-        { category: '시그니처 아로마 테라피', detail: '90분 (아로마 + 풋스파)', price: '140,000원' },
-        { category: 'VIP 프리미엄 스웨디시', detail: '120분 (림프 순환 케어)', price: '190,000원' },
-      ]);
     } else {
       setCategoryInput('기타 업종');
-      setTableRows([{ category: '기본 코스', detail: '상세 구성 입력', price: '문의' }]);
     }
   };
 
@@ -212,10 +220,11 @@ export default function AdminPage() {
       setIndustryType('karaoke');
       setCategoryInput('가라오케 · KTV');
       setPriceBannerText(item.translation?.price_guide || getDefaultBannerByIndustry('karaoke'));
-      setEarlyPrice(item.translation?.early_price || '270,000원');
-      setEarlyDesc(item.translation?.early_desc || '주대 10만 + TC 12만 + 룸비 5만');
-      setRegularPrice(item.translation?.regular_price || '300,000원');
-      setRegularDesc(item.translation?.regular_desc || '주대 13만 + TC 12만 + 룸비 5만');
+      if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
+        setTableRows(item.translation.table_rows);
+      } else {
+        setTableRows(getDefaultTableRowsByIndustry('karaoke'));
+      }
     } else if (catKey === 'club' || catKey.includes('클럽') || catKey.includes('라운지')) {
       setIndustryType('club');
       setCategoryInput('클럽 · 라운지');
@@ -223,12 +232,7 @@ export default function AdminPage() {
       if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
         setTableRows(item.translation.table_rows);
       } else {
-        setTableRows([
-          { category: '스탠딩 / 바', detail: '원프리드링크 포함', price: '30,000원' },
-          { category: '1층 메인 홀 테이블', detail: '하드 2B 세트 + 핑거푸드', price: '700,000원~' },
-          { category: '2층 VIP 부스', detail: '샴페인 2B + 보드카 1B', price: '1,500,000원~' },
-          { category: '프라이빗 VIP 룸', detail: '돔페리뇽 세트 풀구성', price: '3,000,000원~' },
-        ]);
+        setTableRows(getDefaultTableRowsByIndustry('club'));
       }
     } else if (catKey === 'massage' || catKey.includes('마사지') || catKey.includes('스파')) {
       setIndustryType('massage');
@@ -237,11 +241,7 @@ export default function AdminPage() {
       if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
         setTableRows(item.translation.table_rows);
       } else {
-        setTableRows([
-          { category: '건식 딥티슈 케어', detail: '60분 (전신 집중)', price: '100,000원' },
-          { category: '시그니처 아로마 테라피', detail: '90분 (아로마 + 풋스파)', price: '140,000원' },
-          { category: 'VIP 프리미엄 스웨디시', detail: '120분 (림프 순환 케어)', price: '190,000원' },
-        ]);
+        setTableRows(getDefaultTableRowsByIndustry('massage'));
       }
     } else {
       setIndustryType('custom');
@@ -249,6 +249,8 @@ export default function AdminPage() {
       setPriceBannerText(item.translation?.price_guide || getDefaultBannerByIndustry('custom'));
       if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
         setTableRows(item.translation.table_rows);
+      } else {
+        setTableRows(getDefaultTableRowsByIndustry('custom'));
       }
     }
 
@@ -311,6 +313,7 @@ export default function AdminPage() {
     setSlug('');
     setNameKo('');
     setPriceBannerText(getDefaultBannerByIndustry(industryType));
+    setTableRows(getDefaultTableRowsByIndustry(industryType));
     setImageFile(null);
     setImageUrl('');
     setVideoUrl('');
@@ -364,11 +367,11 @@ export default function AdminPage() {
         subway,
         payment_method: '현금 / 카드 / 계좌이체',
         price_guide: priceBannerText.trim() || getDefaultBannerByIndustry(industryType),
-        early_price: industryType === 'karaoke' ? earlyPrice : null,
-        early_desc: industryType === 'karaoke' ? earlyDesc : null,
-        regular_price: industryType === 'karaoke' ? regularPrice : null,
-        regular_desc: industryType === 'karaoke' ? regularDesc : null,
-        table_rows: industryType === 'karaoke' ? [] : tableRows,
+        early_price: null,
+        early_desc: null,
+        regular_price: null,
+        regular_desc: null,
+        table_rows: tableRows, // 모든 업종 table_rows 일괄 저장
         features: parsedFeatures,
         notices: parsedNotices,
       };
@@ -432,7 +435,7 @@ export default function AdminPage() {
         spot_id: targetSpotId,
         lang: 'ko',
         ...baseKoData,
-        table_rows: industryType === 'karaoke' ? [] : tableRows,
+        table_rows: tableRows,
       };
 
       const extraRows = Object.keys(autoTranslations).map((langKey) => {
@@ -442,7 +445,7 @@ export default function AdminPage() {
           spot_id: targetSpotId,
           lang: cleanLang,
           ...item,
-          table_rows: item.table_rows || (industryType === 'karaoke' ? [] : tableRows),
+          table_rows: item.table_rows || tableRows,
           notice: item.notices?.[0] || item.notice || null,
         };
       });
@@ -716,9 +719,10 @@ export default function AdminPage() {
               </div>
             </div>
 
+            {/* 모든 업종 통일 맞춤 요금표 입력창 */}
             <div style={{ background: '#0f172a', padding: '16px', borderRadius: '10px', border: '1px solid #38bdf8' }}>
               <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '12px' }}>
-                💰 {categoryInput} 맞춤 요금 및 구성표 입력
+                💰 {categoryInput} 요금 및 구성표 입력
               </div>
 
               <div style={{ marginBottom: '14px' }}>
@@ -729,7 +733,7 @@ export default function AdminPage() {
                   type="text"
                   value={priceBannerText}
                   onChange={(e) => setPriceBannerText(e.target.value)}
-                  placeholder="예: 추가금 제로! 아래 요금표를 확인해 주세요."
+                  placeholder="예: 추가금 없는 정찰제 주대! 아래 요금표를 확인해 주세요."
                   style={{
                     width: '100%',
                     padding: '9px 12px',
@@ -742,97 +746,70 @@ export default function AdminPage() {
                 />
               </div>
 
-              {industryType === 'karaoke' && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>초저녁 타임 (금액 / 구성)</label>
-                    <input
-                      type="text"
-                      placeholder="금액 (예: 270,000원)"
-                      value={earlyPrice}
-                      onChange={(e) => setEarlyPrice(e.target.value)}
-                      style={{ width: '100%', padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff', marginBottom: '6px' }}
-                    />
-                    <input
-                      type="text"
-                      placeholder="내용 (예: 주대 10만 + TC 12만 + 룸비 5만)"
-                      value={earlyDesc}
-                      onChange={(e) => setEarlyDesc(e.target.value)}
-                      style={{ width: '100%', padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#cbd5e1', fontSize: '12px' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>정규 풀타임 (금액 / 구성)</label>
-                    <input
-                      type="text"
-                      placeholder="금액 (예: 300,000원)"
-                      value={regularPrice}
-                      onChange={(e) => setRegularPrice(e.target.value)}
-                      style={{ width: '100%', padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff', marginBottom: '6px' }}
-                    />
-                    <input
-                      type="text"
-                      placeholder="내용 (예: 주대 13만 + TC 12만 + 룸비 5만)"
-                      value={regularDesc}
-                      onChange={(e) => setRegularDesc(e.target.value)}
-                      style={{ width: '100%', padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#cbd5e1', fontSize: '12px' }}
-                    />
-                  </div>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                    {industryType === 'karaoke' && '인원별 기준 또는 주종 세트별 구성과 정찰 가격을 입력하세요.'}
+                    {industryType === 'club' && '위치(테이블/룸/부스)와 세트 주종별로 요금을 입력하세요.'}
+                    {industryType === 'massage' && '마사지 종류와 소요 시간별 금액을 입력하세요.'}
+                    {industryType === 'custom' && '코스명/구분과 상세 내용, 금액을 입력하세요.'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={addTableRow}
+                    style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
+                  >
+                    + 행 추가
+                  </button>
                 </div>
-              )}
 
-              {industryType !== 'karaoke' && (
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                    <span style={{ fontSize: '12px', color: '#94a3b8' }}>
-                      {industryType === 'club' && '위치(테이블/룸/부스)와 세트 주종별로 요금을 입력하세요.'}
-                      {industryType === 'massage' && '마사지 종류와 소요 시간별 금액을 입력하세요.'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={addTableRow}
-                      style={{ background: '#0284c7', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
-                    >
-                      + 행 추가
-                    </button>
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {tableRows.map((row, idx) => (
-                      <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1.2fr 2fr 1.2fr 40px', gap: '8px', alignItems: 'center' }}>
-                        <input
-                          type="text"
-                          placeholder={industryType === 'club' ? '위치 / 좌석 (예: 2층 VIP 부스)' : '코스명 (예: 아로마 테라피)'}
-                          value={row.category}
-                          onChange={(e) => updateTableRow(idx, 'category', e.target.value)}
-                          style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff', fontSize: '13px' }}
-                        />
-                        <input
-                          type="text"
-                          placeholder={industryType === 'club' ? '주종 구성 (예: 샴페인 2B + 보드카 1B)' : '시간 / 상세 (예: 90분 코스)'}
-                          value={row.detail}
-                          onChange={(e) => updateTableRow(idx, 'detail', e.target.value)}
-                          style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff', fontSize: '13px' }}
-                        />
-                        <input
-                          type="text"
-                          placeholder="금액 (예: 1,500,000원)"
-                          value={row.price}
-                          onChange={(e) => updateTableRow(idx, 'price', e.target.value)}
-                          style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#10b981', fontWeight: 'bold', fontSize: '13px' }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => removeTableRow(idx)}
-                          style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: '6px', height: '35px', cursor: 'pointer' }}
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {tableRows.map((row, idx) => (
+                    <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1.2fr 2fr 1.2fr 40px', gap: '8px', alignItems: 'center' }}>
+                      <input
+                        type="text"
+                        placeholder={
+                          industryType === 'karaoke'
+                            ? '인원 / 구분 (예: 1인 방문)'
+                            : industryType === 'club'
+                            ? '위치 / 좌석 (예: 2층 VIP 부스)'
+                            : '코스명 (예: 아로마 테라피)'
+                        }
+                        value={row.category}
+                        onChange={(e) => updateTableRow(idx, 'category', e.target.value)}
+                        style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff', fontSize: '13px' }}
+                      />
+                      <input
+                        type="text"
+                        placeholder={
+                          industryType === 'karaoke'
+                            ? '포함 구성 (예: 위스키 1B + 맥주/안주 무제한)'
+                            : industryType === 'club'
+                            ? '주종 구성 (예: 샴페인 2B + 보드카 1B)'
+                            : '시간 / 상세 (예: 90분 코스)'
+                        }
+                        value={row.detail}
+                        onChange={(e) => updateTableRow(idx, 'detail', e.target.value)}
+                        style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff', fontSize: '13px' }}
+                      />
+                      <input
+                        type="text"
+                        placeholder="금액 (예: 270,000원)"
+                        value={row.price}
+                        onChange={(e) => updateTableRow(idx, 'price', e.target.value)}
+                        style={{ padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#10b981', fontWeight: 'bold', fontSize: '13px' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeTableRow(idx)}
+                        style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: '6px', height: '35px', cursor: 'pointer' }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              )}
+              </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>

@@ -618,7 +618,7 @@ async function SpotDetailContent({
         {hasTableRows ? (
           <div style={{ marginBottom: '28px' }}>
             <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>
-              {categoryKey === 'club' ? '🎧 ' : categoryKey === 'massage' ? '💆 ' : '📋 '}
+              {categoryKey === 'ktv' ? '🎤 ' : categoryKey === 'club' ? '🎧 ' : categoryKey === 'massage' ? '💆 ' : '📋 '}
               {spot.name} {copy.customTableHeading}
             </h2>
             <div style={{ overflowX: 'auto' }}>
