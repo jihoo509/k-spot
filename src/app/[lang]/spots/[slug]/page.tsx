@@ -417,52 +417,55 @@ async function SpotDetailContent({
   const hasTableRows = tableRows.length > 0;
   const youtubeInfo = getYoutubeEmbedInfo((spot as any).videoUrl || (spot as any).video_url);
 
-const officialPhone =
-  spotAny.phone ||
-  spotAny.spots?.phone ||
-  spotAny.spot?.phone ||
-  spotAny.master_phone ||
-  spotAny.phone_number ||
-  '';
+const masterPhone =
+    spotAny.phone ||
+    spotAny.spots?.phone ||
+    spotAny.spot?.phone ||
+    spotAny.phoneNumber ||
+    spotAny.phone_number ||
+    '';
 
-const telHref = officialPhone ? `tel:${officialPhone.replace(/[^0-9+]/g, '')}` : '#';
+  const officialPhone = masterPhone;
+  const telHref = officialPhone ? `tel:${officialPhone.replace(/[^0-9+]/g, '')}` : '#';
 
-  const displayFeatures =
-    spot.features && spot.features.length > 0
-      ? spot.features.slice(0, 4).map((raw, idx) => {
-          const fallback = copy.features[idx] || copy.features[0];
-          const sepMatch = raw.match(/^([^:|\-–—]+)[:|\-–—]\s*(.+)$/);
-          if (sepMatch) {
-            return {
-              title: sepMatch[1].trim(),
-              desc: sepMatch[2].trim(),
-            };
-          }
-          return {
-            title: fallback.title,
-            desc: raw.trim(),
-          };
-        })
-      : copy.features;
+  const kakaoValue =
+    spotAny.kakao_id || spotAny.kakaoId || spotAny.spots?.kakao_id || '';
+  const lineValue =
+    spotAny.line_id || spotAny.lineId || spotAny.spots?.line_id || '';
+  const wechatValue =
+    spotAny.wechat_id || spotAny.wechatId || spotAny.spots?.wechat_id || '';
+  const instagramValue =
+    spotAny.instagram_id ||
+    spotAny.instagramId ||
+    spotAny.spots?.instagram_id ||
+    'elite_gangnam';
+  const whatsappValue =
+    spotAny.whatsapp ||
+    spotAny.whatsapp_id ||
+    spotAny.whatsappId ||
+    spotAny.spots?.whatsapp ||
+    '';
 
-// 화면 텍스트는 기존처럼 각 언어 번역 주소 유지
-const mapAddressText = spot.location || copy.mapDesc;
+// 화면에 보여주는 주소 텍스트는 기존 번역 값 유지
+  const mapAddressText = spot.location || copy.mapDesc;
 
-// 구글 지도 검색용은 한글 주소 우선 (번역된 한자/일어 주소가 들어가면 핀이 틀어짐)
-const rawKoreanAddress =
-  spotAny.ko_location ||
-  spotAny.koLocation ||
-  spotAny.spots?.location ||
-  (lang === 'ko' ? mapAddressText : '');
+  // 구글 지도 검색은 항상 한국어 기준 주소 또는 한국어 매장명+서울로 고정
+  const rawKoLocation =
+    spotAny.ko_location ||
+    spotAny.koLocation ||
+    spotAny.spots?.location ||
+    (lang === 'ko' ? mapAddressText : '');
 
-const cleanKoreanAddress = String(rawKoreanAddress || '')
-  .replace(/\s*(지하\s*\d*층|\d+층|\d+호).*$/i, '')
-  .trim();
+  const cleanedKoLocation = String(rawKoLocation || '')
+    .replace(/\s*(지하\s*\d*층|\d+층|\d+호).*$/i, '')
+    .trim();
 
-// 한글 주소가 있으면 그걸로, 없으면 매장명 + 서울로 검색해서 핀 고정
-const mapSearchQuery = encodeURIComponent(
-  cleanKoreanAddress || `${spotAny.ko_name || spotAny.koName || spot.name} 서울`
-);
+  const koSpotName = spotAny.ko_name || spotAny.koName || spotAny.spots?.name || spot.name;
+
+  // 주소가 있으면 한국어 주소로, 없으면 한국어 매장명 + 서울로 검색
+  const mapSearchQuery = encodeURIComponent(
+    cleanedKoLocation || `${koSpotName} 서울`
+  );
 
   return (
     <div
@@ -758,96 +761,81 @@ const mapSearchQuery = encodeURIComponent(
         </div>
 
 {/* 6. 위치 안내, 전화번호 및 구글 지도 */}
-        {(() => {
-          // 한국어 원문 주소가 있으면 우선 사용, 없으면 매장명 + 서울로 fallback
-          const rawKoAddr =
-            (spot as any).ko_location ||
-            (spot as any).koLocation ||
-            (lang === 'ko' || lang === 'en' ? mapAddressText : '');
+        <section style={{ marginBottom: '28px' }}>
+          <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '10px' }}>📍 {copy.mapHeading}</h2>
 
-          const cleanAddr = String(rawKoAddr || '')
-            .replace(/\s*(지하\s*\d*층|\d+층|\d+호).*$/i, '')
-            .trim();
+          <div
+            style={{
+              background: '#1e293b',
+              border: '1px solid #334155',
+              borderRadius: '12px',
+              padding: '14px 16px',
+              marginBottom: '12px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ fontSize: '13px', color: '#e2e8f0' }}>{mapAddressText}</div>
+              <div style={{ fontSize: '13px', color: '#94a3b8' }}>
+                {copy.telLabel}: <strong style={{ color: '#38bdf8' }}>{officialPhone || '-'}</strong>
+              </div>
+            </div>
 
-          const searchKeyword = cleanAddr || `${spot.name} 서울`;
-          const finalMapQuery = encodeURIComponent(searchKeyword);
-          const mapEmbedUrl = `https://maps.google.com/maps?q=${finalMapQuery}&hl=${lang}&z=16&output=embed`;
-          const mapDirectLink = `https://www.google.com/maps/search/?api=1&query=${finalMapQuery}`;
-
-          return (
-            <section style={{ marginBottom: '28px' }}>
-              <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '10px' }}>📍 {copy.mapHeading}</h2>
-
-              <div
+            {telHref !== '#' && (
+              <a
+                href={telHref}
                 style={{
-                  background: '#1e293b',
-                  border: '1px solid #334155',
-                  borderRadius: '12px',
-                  padding: '14px 16px',
-                  marginBottom: '12px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '12px',
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  background: '#0284c7',
+                  color: '#ffffff',
+                  fontSize: '12px',
+                  fontWeight: 'bold',
+                  textDecoration: 'none',
                 }}
               >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <div style={{ fontSize: '13px', color: '#e2e8f0' }}>{mapAddressText}</div>
-                  <div style={{ fontSize: '13px', color: '#94a3b8' }}>
-                    {copy.telLabel}: <strong style={{ color: '#38bdf8' }}>{officialPhone}</strong>
-                  </div>
-                </div>
+                📞 {copy.callBtn}
+              </a>
+            )}
+          </div>
 
-                <a
-                  href={telHref}
-                  style={{
-                    padding: '8px 14px',
-                    borderRadius: '8px',
-                    background: '#0284c7',
-                    color: '#ffffff',
-                    fontSize: '12px',
-                    fontWeight: 'bold',
-                    textDecoration: 'none',
-                  }}
-                >
-                  📞 {copy.callBtn}
-                </a>
-              </div>
-
-              <div
-                style={{
-                  position: 'relative',
-                  width: '100%',
-                  height: '240px',
-                  borderRadius: '12px',
-                  overflow: 'hidden',
-                  border: '1px solid #334155',
-                  marginBottom: '8px',
-                }}
-              >
-<iframe
-  title="Google Map"
-  width="100%"
-  height="100%"
-  style={{ border: 0 }}
-  loading="lazy"
-  allowFullScreen
-  referrerPolicy="no-referrer-when-downgrade"
-  src={`https://maps.google.com/maps?q=${mapSearchQuery}&hl=ko&z=16&output=embed`}
-/>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-<a
-  href={`https://www.google.com/maps/search/?api=1&query=${mapSearchQuery}`}
-  target="_blank"
-  rel="noopener noreferrer"
-  style={{ fontSize: '12px', color: '#38bdf8', textDecoration: 'none', fontWeight: 'bold' }}
->
-  {copy.openGoogleMaps}
-</a>
-              </div>
-            </section>
+          <div
+            style={{
+              position: 'relative',
+              width: '100%',
+              height: '240px',
+              borderRadius: '12px',
+              overflow: 'hidden',
+              border: '1px solid #334155',
+              marginBottom: '8px',
+            }}
+          >
+            <iframe
+              title="Google Map"
+              width="100%"
+              height="100%"
+              style={{ border: 0 }}
+              loading="lazy"
+              allowFullScreen
+              referrerPolicy="no-referrer-when-downgrade"
+              src={`https://maps.google.com/maps?q=${mapSearchQuery}&hl=ko&z=16&output=embed`}
+            />
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${mapSearchQuery}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ fontSize: '12px', color: '#38bdf8', textDecoration: 'none', fontWeight: 'bold' }}
+            >
+              {copy.openGoogleMaps}
+            </a>
+          </div>
+        </section>
           );
         })()}
 
@@ -866,33 +854,33 @@ const mapSearchQuery = encodeURIComponent(
       </main>
 
 {/* 하단 2버튼 */}
-      <SpotContactBar
+<SpotContactBar
         lang={lang}
         spotSlug={slug}
         spotName={spot.name}
         kakaoLink={
-          (spot as any).kakao_id
-            ? (spot as any).kakao_id.startsWith('http')
-              ? (spot as any).kakao_id
-              : `https://open.kakao.com/o/${(spot as any).kakao_id.replace(/^@/, '')}`
+          kakaoValue
+            ? kakaoValue.startsWith('http')
+              ? kakaoValue
+              : `https://open.kakao.com/o/${String(kakaoValue).replace(/^@/, '')}`
             : 'https://open.kakao.com/'
         }
         lineLink={
-          (spot as any).line_id
-            ? (spot as any).line_id.startsWith('http')
-              ? (spot as any).line_id
-              : `https://line.me/R/ti/p/~${(spot as any).line_id.replace(/^@/, '')}`
+          lineValue
+            ? lineValue.startsWith('http')
+              ? lineValue
+              : `https://line.me/R/ti/p/~${String(lineValue).replace(/^@/, '')}`
             : 'https://line.me/R/'
         }
-        wechatId={(spot as any).wechat_id || ''}
+        wechatId={wechatValue || ''}
         whatsappLink={
-          (spot as any).whatsapp
-            ? `https://wa.me/${String((spot as any).whatsapp).replace(/[^0-9]/g, '')}`
+          whatsappValue
+            ? `https://wa.me/${String(whatsappValue).replace(/[^0-9]/g, '')}`
             : officialPhone
             ? `https://wa.me/82${officialPhone.replace(/[^0-9]/g, '').replace(/^0/, '')}`
             : 'https://wa.me/'
         }
-        instagramId={(spot as any).instagram_id || 'elite_gangnam'}
+        instagramId={instagramValue}
       />
     </div>
   );
