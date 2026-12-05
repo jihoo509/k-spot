@@ -162,8 +162,8 @@ export default function AdminPage() {
         .map((line) => line.trim())
         .filter(Boolean);
 
-      // 4. spot_translations 삽입 (한국어 기준)
-      const { error: trError } = await supabase.from('spot_translations').insert({
+// 4. 한국어 + 4개 국어 자동 번역 생성 및 일괄 저장
+      const baseKoRow = {
         spot_id: spotData.id,
         lang: 'ko',
         name: nameKo,
@@ -180,8 +180,31 @@ export default function AdminPage() {
         regular_desc: regularDesc,
         features: parsedFeatures,
         notices: parsedNotices,
-      });
+      };
 
+      let translationRows = [baseKoRow];
+
+      try {
+        const res = await fetch('/api/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(baseKoRow),
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const autoMap = data?.translations || {};
+          const extraRows = Object.values(autoMap).map((item: any) => ({
+            ...item,
+            spot_id: spotData.id,
+          }));
+          translationRows = [baseKoRow, ...extraRows];
+        }
+      } catch (trApiErr) {
+        console.warn('자동 번역 API 호출 실패, 한국어 데이터만 우선 저장합니다:', trApiErr);
+      }
+
+      const { error: trError } = await supabase.from('spot_translations').insert(translationRows);
       if (trError) throw trError;
 
       alert(`[${nameKo}] 매장의 모든 정보가 정상 등록되었습니다!`);
