@@ -89,6 +89,7 @@ const DETAIL_I18N: Record<
     mapDesc: string;
     openGoogleMaps: string;
     noticeHeading: string;
+    videoHeading: string; //
     notices: string[];
   }
 > = {
@@ -135,6 +136,7 @@ const DETAIL_I18N: Record<
     mapDesc: '서울특별시 강남구 테헤란로70길 16, 동산빌딩 지하 1층 (선릉역 1번 출구 도보 5분)',
     openGoogleMaps: 'Google 지도에서 크게 보기 ↗',
     noticeHeading: '방문 전 필수 확인사항',
+    videoHeading: '🎬 매장 홍보 영상 (음소거 자동 재생)',
     notices: [
       '신분증(주민등록증, 운전면허증, 외국인의 경우 여권) 지참 필수',
       '만 20세 이상만 입장 가능하며 만취 시 입장이 제한될 수 있습니다.',
@@ -184,6 +186,7 @@ const DETAIL_I18N: Record<
     mapDesc: 'ソウル特別市江南区テヘラン路70ギル16 東山ビル地下1階（宣陵駅1番出口徒歩5分）',
     openGoogleMaps: 'Googleマップでルート確認 ↗',
     noticeHeading: 'ご来店前の必須確認事項',
+    videoHeading: '🎬 店舗プロモーション動画（ミュート自動再生）',
     notices: [
       '実物パスポート（韓国在住の方は身分証・運転免許証）を必ずご持参ください。',
       '満20歳以上のご入場となり、泥酔状態の場合は入店をお断りすることがあります。',
@@ -233,6 +236,7 @@ const DETAIL_I18N: Record<
     mapDesc: '首爾特別市江南區德黑蘭路70街16號 東山大廈地下1樓（宣陵站1號出口步行5分鐘）',
     openGoogleMaps: '在 Google 地圖中開啟導航 ↗',
     noticeHeading: '入場前必讀注意事項',
+    videoHeading: '🎬 門市介紹影片（靜音自動播放）',
     notices: [
       '外籍旅客請務必攜帶實體護照正本（當地居民請帶身分證或駕照）。',
       '須年滿20歲方可入場，若過度飲酒可能限制入內。',
@@ -282,6 +286,7 @@ const DETAIL_I18N: Record<
     mapDesc: '首尔特别市江南区德黑兰路70街16号 东山大厦地下1层（宣陵站1号出口步行5分钟）',
     openGoogleMaps: '在 Google 地图中查看导航 ↗',
     noticeHeading: '到店前必看须知',
+    videoHeading: '🎬 门店介绍视频（静音自动播放）',
     notices: [
       '请务必携带有效护照原件（韩国本地客人请携带身份证或驾驶证）。',
       '仅限年满20周岁人士入场，醉酒过度可能被拒绝入内。',
@@ -331,6 +336,7 @@ const DETAIL_I18N: Record<
     mapDesc: 'B1, Dongsan Building, 16 Teheran-ro 70-gil, Gangnam-gu, Seoul (5-min walk from Seolleung Stn Exit 1)',
     openGoogleMaps: 'Open in Google Maps ↗',
     noticeHeading: 'Important Notes Before Visiting',
+    videoHeading: '🎬 Venue Video (Muted Autoplay)',
     notices: [
       'A physical passport is required for entry (valid Korean ID or driver’s license for residents).',
       'Guests must be 20 or older; entry may be restricted if heavily intoxicated.',
@@ -527,8 +533,8 @@ async function SpotDetailContent({
       marginBottom: '28px',
     }}
   >
-    <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '12px' }}>
-      🎬 매장 홍보 영상 (음소거 자동 재생)
+<div style={{ fontSize: '13px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '12px' }}>
+      {copy.videoHeading}
     </div>
     <div
       style={{
@@ -543,7 +549,7 @@ async function SpotDetailContent({
     >
       <iframe
         src={youtubeInfo.embedUrl}
-        title={`${spot.name} 홍보 영상`}
+        title={`${spot.name} Promo Video`}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         allowFullScreen
         style={{
