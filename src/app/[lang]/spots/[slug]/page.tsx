@@ -704,7 +704,7 @@ const masterPhone =
           </div>
         )}
 
-        {/* 4. 이용 절차 */}
+{/* 4. 이용 절차 */}
         <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>{copy.stepsHeading}</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '28px' }}>
           {copy.steps.map((item, idx) => (
@@ -718,7 +718,7 @@ const masterPhone =
           ))}
         </div>
 
-{/* 5. 이용 전 체크할 강점 */}
+        {/* 5. 이용 전 체크할 강점 */}
         <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>{copy.featuresHeading}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '28px' }}>
           {displayFeatures.map((feat, idx) => (
@@ -760,7 +760,7 @@ const masterPhone =
           ))}
         </div>
 
-{/* 6. 위치 안내, 전화번호 및 구글 지도 */}
+        {/* 6. 위치 안내, 전화번호 및 구글 지도 */}
         <section style={{ marginBottom: '28px' }}>
           <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '10px' }}>📍 {copy.mapHeading}</h2>
 
@@ -836,25 +836,23 @@ const masterPhone =
             </a>
           </div>
         </section>
-          );
-        })()}
 
-{/* 7. 방문 전 필수 확인사항 */}
-     <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '12px', padding: '16px', marginBottom: '28px' }}>
-       <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#f87171', marginBottom: '6px' }}>⚠️ {copy.noticeHeading}</div>
-       <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: '#cbd5e1', lineHeight: '1.6' }}>
-         {(Array.isArray((spot as any).notices) && (spot as any).notices.length > 0
-           ? (spot as any).notices
-           : copy.notices
-         ).map((n: string, idx: number) => (
-           <li key={idx}>{n}</li>
-         ))}
-       </ul>
-     </div>
+        {/* 7. 방문 전 필수 확인사항 */}
+        <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '12px', padding: '16px', marginBottom: '28px' }}>
+          <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#f87171', marginBottom: '6px' }}>⚠️ {copy.noticeHeading}</div>
+          <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: '#cbd5e1', lineHeight: '1.6' }}>
+            {(Array.isArray((spot as any).notices) && (spot as any).notices.length > 0
+              ? (spot as any).notices
+              : copy.notices
+            ).map((n: string, idx: number) => (
+              <li key={idx}>{n}</li>
+            ))}
+          </ul>
+        </div>
       </main>
 
-{/* 하단 2버튼 */}
-<SpotContactBar
+      {/* 하단 2버튼 */}
+      <SpotContactBar
         lang={lang}
         spotSlug={slug}
         spotName={spot.name}
