@@ -87,8 +87,8 @@ Target output JSON format:
 Original Korean Data to translate:
 ${userContent}`;
 
-    // Gemini 2.5 Flash 엔드포인트 호출 (JSON 응답 강제)
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+// 변경 후 코드
+const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
 
     const geminiRes = await fetch(geminiUrl, {
       method: 'POST',
