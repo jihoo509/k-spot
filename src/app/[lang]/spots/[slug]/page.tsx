@@ -425,8 +425,26 @@ const masterPhone =
     spotAny.phone_number ||
     '';
 
-  const officialPhone = masterPhone;
+const officialPhone = masterPhone;
   const telHref = officialPhone ? `tel:${officialPhone.replace(/[^0-9+]/g, '')}` : '#';
+
+  const displayFeatures =
+    spot.features && spot.features.length > 0
+      ? spot.features.slice(0, 4).map((raw, idx) => {
+          const fallback = copy.features[idx] || copy.features[0];
+          const sepMatch = raw.match(/^([^:|\-–—]+)[:|\-–—]\s*(.+)$/);
+          if (sepMatch) {
+            return {
+              title: sepMatch[1].trim(),
+              desc: sepMatch[2].trim(),
+            };
+          }
+          return {
+            title: fallback.title,
+            desc: raw.trim(),
+          };
+        })
+      : copy.features;
 
   const kakaoValue =
     spotAny.kakao_id || spotAny.kakaoId || spotAny.spots?.kakao_id || '';
