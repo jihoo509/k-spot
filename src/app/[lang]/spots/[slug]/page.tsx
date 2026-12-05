@@ -417,11 +417,13 @@ async function SpotDetailContent({
   const hasTableRows = tableRows.length > 0;
   const youtubeInfo = getYoutubeEmbedInfo((spot as any).videoUrl || (spot as any).video_url);
 
-  const officialPhone =
-    spotAny.phone ||
-    spotAny.spots?.phone ||
-    (spot as any)?.spots_master?.phone ||
-    '';
+const officialPhone =
+  spotAny.phone ||
+  spotAny.spots?.phone ||
+  spotAny.spot?.phone ||
+  spotAny.master_phone ||
+  spotAny.phone_number ||
+  '';
 
 const telHref = officialPhone ? `tel:${officialPhone.replace(/[^0-9+]/g, '')}` : '#';
 
@@ -443,21 +445,24 @@ const telHref = officialPhone ? `tel:${officialPhone.replace(/[^0-9+]/g, '')}` :
         })
       : copy.features;
 
-// 화면에 글자로 표시할 주소 (각국 언어로 번역된 주소 유지)
-  const mapAddressText = spot.location || copy.mapDesc;
+// 화면 텍스트는 기존처럼 각 언어 번역 주소 유지
+const mapAddressText = spot.location || copy.mapDesc;
 
-  // 구글 지도 검색에 던질 텍스트: 한국어/영문 주소를 우선 탐색하고 층수 제거
-  const cleanAddr = String(
-    (spot as any).ko_location ||
-    (spot as any).spots?.location ||
-    (lang === 'ko' || lang === 'en' ? mapAddressText : '')
-  )
-    .replace(/\s*(지하\s*\d*층|\d+층|\d+호).*$/i, '')
-    .trim();
+// 구글 지도 검색용은 한글 주소 우선 (번역된 한자/일어 주소가 들어가면 핀이 틀어짐)
+const rawKoreanAddress =
+  spotAny.ko_location ||
+  spotAny.koLocation ||
+  spotAny.spots?.location ||
+  (lang === 'ko' ? mapAddressText : '');
 
-  // 주소가 없거나 일/중 번역 상태일 때는 '매장명 Gangnam Seoul'로 안전하게 핀 고정
-  const mapSearchKeyword = cleanAddr || `${spot.name} Gangnam Seoul`;
-  const mapAddressQuery = encodeURIComponent(mapSearchKeyword);
+const cleanKoreanAddress = String(rawKoreanAddress || '')
+  .replace(/\s*(지하\s*\d*층|\d+층|\d+호).*$/i, '')
+  .trim();
+
+// 한글 주소가 있으면 그걸로, 없으면 매장명 + 서울로 검색해서 핀 고정
+const mapSearchQuery = encodeURIComponent(
+  cleanKoreanAddress || `${spotAny.ko_name || spotAny.koName || spot.name} 서울`
+);
 
   return (
     <div
@@ -829,18 +834,18 @@ const telHref = officialPhone ? `tel:${officialPhone.replace(/[^0-9+]/g, '')}` :
   loading="lazy"
   allowFullScreen
   referrerPolicy="no-referrer-when-downgrade"
-  src={`https://maps.google.com/maps?q=${mapAddressQuery}&hl=${lang}&t=&z=16&ie=UTF8&iwloc=&output=embed`}
+  src={`https://maps.google.com/maps?q=${mapSearchQuery}&hl=ko&z=16&output=embed`}
 />
               </div>
               <div style={{ textAlign: 'right' }}>
-                <a
-                  href={mapDirectLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ fontSize: '12px', color: '#38bdf8', textDecoration: 'none', fontWeight: 'bold' }}
-                >
-                  {copy.openGoogleMaps}
-                </a>
+<a
+  href={`https://www.google.com/maps/search/?api=1&query=${mapSearchQuery}`}
+  target="_blank"
+  rel="noopener noreferrer"
+  style={{ fontSize: '12px', color: '#38bdf8', textDecoration: 'none', fontWeight: 'bold' }}
+>
+  {copy.openGoogleMaps}
+</a>
               </div>
             </section>
           );
