@@ -24,6 +24,7 @@ interface SpotListItem {
   hours?: string;
   phone?: string;
   image_url?: string;
+  video_url?: string;
   kakao_id?: string;
   line_id?: string;
   wechat_id?: string;
@@ -48,15 +49,12 @@ export default function AdminPage() {
   const [statsLoading, setStatsLoading] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // 등록된 매장 목록 모달 상태
   const [showSpotListModal, setShowSpotListModal] = useState(false);
   const [spotList, setSpotList] = useState<SpotListItem[]>([]);
   const [spotListLoading, setSpotListLoading] = useState(false);
 
-  // 수정 모드 관리 (null이면 신규 등록 모드)
   const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
 
-  // 폼 입력 상태
   const [slug, setSlug] = useState('');
   const [nameKo, setNameKo] = useState('');
   const [industryType, setIndustryType] = useState<'karaoke' | 'club' | 'massage' | 'custom'>('karaoke');
@@ -66,30 +64,26 @@ export default function AdminPage() {
   const [location, setLocation] = useState('');
   const [subway, setSubway] = useState('선릉역 1번 출구 도보 5분');
 
-  // 이미지
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
 
-  // 연락처 및 SNS 아이디
   const [phone, setPhone] = useState('010-7683-5819');
   const [kakaoId, setKakaoId] = useState('');
   const [lineId, setLineId] = useState('');
   const [wechatId, setWechatId] = useState('');
   const [instagramId, setInstagramId] = useState('');
 
-  // 1) 가라오케 전용 요금 상태
   const [earlyPrice, setEarlyPrice] = useState('270,000원');
   const [earlyDesc, setEarlyDesc] = useState('주대 10만 + TC 12만 + 룸비 5만');
   const [regularPrice, setRegularPrice] = useState('300,000원');
   const [regularDesc, setRegularDesc] = useState('주대 13만 + TC 12만 + 룸비 5만');
 
-  // 2) 클럽 / 마사지 / 기타 공용 동적 요금표 상태
   const [tableRows, setTableRows] = useState<PriceTableRow[]>([
     { category: 'VIP 테이블 (메인 홀)', detail: '하드 2바틀 + 음료/과일', price: '800,000원~' },
     { category: 'VVIP 룸', detail: '샴페인 3바틀 + 하드 2바틀', price: '2,500,000원~' },
   ]);
 
-  // 특징 & 주의사항
   const [featuresText, setFeaturesText] = useState('사전 예약 우대 시스템\n쾌적한 프라이빗 단독 공간');
   const [noticeText, setNoticeText] = useState('신분증(주민등록증/여권) 필수 지참\n만 20세 이상 입장 가능');
 
@@ -150,7 +144,6 @@ export default function AdminPage() {
     }
   }, []);
 
-  // 등록된 매장 전체 불러오기
   const fetchSpotList = async () => {
     if (!supabase) return;
     setSpotListLoading(true);
@@ -191,7 +184,6 @@ export default function AdminPage() {
     fetchStats();
   }, [fetchStats]);
 
-  // 매장 수정 버튼 클릭 시 폼에 기존 정보 채우기
   const handleEditClick = (item: SpotListItem) => {
     setEditingSpotId(item.id);
     setSlug(item.slug || '');
@@ -202,6 +194,7 @@ export default function AdminPage() {
     setLocation(item.translation?.location || '');
     setSubway(item.translation?.subway || '');
     setImageUrl(item.image_url || '');
+    setVideoUrl(item.video_url || '');
     setImageFile(null);
     setPhone(item.phone || '010-7683-5819');
     setKakaoId(item.kakao_id || '');
@@ -243,7 +236,6 @@ export default function AdminPage() {
     window.scrollTo({ top: 350, behavior: 'smooth' });
   };
 
-  // 매장 삭제 실행
   const handleDeleteClick = async (spotId: string, spotName: string) => {
     if (!supabase) return;
     const confirmDelete = window.confirm(`[${spotName}] 매장을 완전히 삭제하시겠습니까?\n관련 번역 및 통계 데이터가 모두 삭제됩니다.`);
@@ -269,6 +261,7 @@ export default function AdminPage() {
     setNameKo('');
     setImageFile(null);
     setImageUrl('');
+    setVideoUrl('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -290,7 +283,6 @@ export default function AdminPage() {
       const parsedNotices = noticeText.split('\n').map((s) => s.trim()).filter(Boolean);
 
       if (editingSpotId) {
-        // --- [수정 모드: UPDATE] ---
         const { error: updateSpotErr } = await supabase
           .from('spots')
           .update({
@@ -298,6 +290,7 @@ export default function AdminPage() {
             category_key: categoryInput,
             region_key: regionInput,
             image_url: finalImageUrl || null,
+            video_url: videoUrl.trim() || null,
             hours,
             phone,
             kakao_id: kakaoId || null,
@@ -336,7 +329,6 @@ export default function AdminPage() {
 
         if (trKoUpdateErr) throw trKoUpdateErr;
 
-        // 다국어 자동 번역 갱신
         try {
           const res = await fetch('/api/translate', {
             method: 'POST',
@@ -363,7 +355,6 @@ export default function AdminPage() {
 
         alert(`[${nameKo}] 매장 정보가 성공적으로 수정되었습니다!`);
       } else {
-        // --- [신규 등록 모드: INSERT] ---
         const { data: spotData, error: spotError } = await supabase
           .from('spots')
           .insert({
@@ -371,6 +362,7 @@ export default function AdminPage() {
             category_key: categoryInput,
             region_key: regionInput,
             image_url: finalImageUrl || null,
+            video_url: videoUrl.trim() || null,
             hours,
             phone,
             kakao_id: kakaoId || null,
@@ -444,8 +436,6 @@ export default function AdminPage() {
   return (
     <div style={{ backgroundColor: '#0f172a', color: '#f8fafc', minHeight: '100vh', padding: '32px 20px', fontFamily: 'sans-serif' }}>
       <div style={{ maxWidth: '860px', margin: '0 auto' }}>
-        
-        {/* 상단 헤더 & 매장 관리 버튼 */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
           <h1 style={{ fontSize: '24px', fontWeight: 'bold', color: '#38bdf8', margin: 0 }}>
             K-SPOT 통합 관리자 콘솔
@@ -487,7 +477,6 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* 매장별 반응 현황 */}
         <section style={{ background: '#1e293b', borderRadius: '14px', padding: '20px', marginBottom: '32px', border: '1px solid #334155' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
             <h2 style={{ fontSize: '17px', fontWeight: 'bold', margin: 0 }}>📊 실시간 매장별 반응 현황</h2>
@@ -512,7 +501,6 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* 매장 등록 / 수정 폼 */}
         <section style={{ background: '#1e293b', borderRadius: '14px', padding: '24px', border: '1px solid #334155' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
             <h2 style={{ fontSize: '18px', fontWeight: 'bold', margin: 0 }}>
@@ -530,7 +518,6 @@ export default function AdminPage() {
           </div>
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            {/* 1. 업종 탭 선택기 */}
             <div>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '8px' }}>
                 1. 업종 분류 선택 (선택 시 요금 입력창 자동 변경)
@@ -563,7 +550,6 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* 기본 식별자 */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>영문 고유 슬러그 (URL용, 공백금지) *</label>
@@ -589,7 +575,6 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* 표시 업종명 및 지역 */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>노출 업종명</label>
@@ -611,7 +596,6 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* 주소 및 지하철 정보 */}
             <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '12px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>주소 (구글 지도 연동용)</label>
@@ -635,7 +619,6 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* 대표 이미지 파일 첨부 */}
             <div style={{ background: '#0f172a', padding: '14px', borderRadius: '10px', border: '1px solid #334155' }}>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '6px' }}>
                 📸 매장 대표 이미지 (파일 첨부 권장)
@@ -651,11 +634,21 @@ export default function AdminPage() {
                 placeholder="또는 기존 등록된 https:// 이미지 URL"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
+                style={{ width: '100%', padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff', marginBottom: '12px' }}
+              />
+
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 'bold', color: '#f59e0b', marginBottom: '6px' }}>
+                🎬 매장 홍보 영상 (YouTube / Shorts 링크 - 선택)
+              </label>
+              <input
+                type="text"
+                placeholder="예: https://www.youtube.com/shorts/영상ID (비워두면 영상 미노출)"
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
                 style={{ width: '100%', padding: '8px', borderRadius: '6px', background: '#1e293b', border: '1px solid #334155', color: '#fff' }}
               />
             </div>
 
-            {/* 상담 채널 및 SNS 아이디 */}
             <div style={{ background: '#0f172a', padding: '14px', borderRadius: '10px', border: '1px solid #334155' }}>
               <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#10b981', marginBottom: '10px' }}>
                 💬 고객 상담 채널 아이디 설정
@@ -692,7 +685,6 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* 맞춤 요금표 입력 블록 */}
             <div style={{ background: '#0f172a', padding: '16px', borderRadius: '10px', border: '1px solid #38bdf8' }}>
               <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '12px' }}>
                 💰 {categoryInput} 맞춤 요금 및 구성표 입력
@@ -791,7 +783,6 @@ export default function AdminPage() {
               )}
             </div>
 
-            {/* 특징 및 주의사항 */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>매장 특징 / 어필 포인트 (줄바꿈 구분)</label>
@@ -837,9 +828,6 @@ export default function AdminPage() {
           </form>
         </section>
 
-        {/* ------------------------------------------------------------- */}
-        {/* 등록된 매장 관리 모달 창 */}
-        {/* ------------------------------------------------------------- */}
         {showSpotListModal && (
           <div
             style={{
@@ -953,7 +941,6 @@ export default function AdminPage() {
             </div>
           </div>
         )}
-
       </div>
     </div>
   );

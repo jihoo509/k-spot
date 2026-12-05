@@ -14,6 +14,43 @@ const LANGS = [
 ];
 const SLUGS = ['boston', 'saraitne', 'gangnam-race', 'busan-aroma'];
 
+function getYoutubeEmbedUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  try {
+    const url = new URL(trimmed);
+    let videoId = '';
+
+    if (url.hostname.includes('youtu.be')) {
+      videoId = url.pathname.replace(/^\/+/, '').split('/')[0] || '';
+    } else if (url.pathname.includes('/shorts/')) {
+      videoId = url.pathname.split('/shorts/')[1]?.split('/')[0] || '';
+    } else if (url.pathname.includes('/embed/')) {
+      videoId = url.pathname.split('/embed/')[1]?.split('/')[0] || '';
+    } else if (url.searchParams.get('v')) {
+      videoId = url.searchParams.get('v') || '';
+    }
+
+    const cleanId = videoId.split('?')[0].split('&')[0].trim();
+    if (!cleanId) return null;
+
+    const params = new URLSearchParams({
+      autoplay: '1',
+      mute: '1',
+      loop: '1',
+      playlist: cleanId,
+      playsinline: '1',
+      rel: '0',
+    });
+
+    return `https://www.youtube.com/embed/${cleanId}?${params.toString()}`;
+  } catch {
+    return null;
+  }
+}
+
 const DETAIL_I18N: Record<
   string,
   {
@@ -333,6 +370,7 @@ async function SpotDetailContent({
   }
 
   const copy = DETAIL_I18N[lang] || DETAIL_I18N.ko;
+  const embedUrl = getYoutubeEmbedUrl((spot as any).videoUrl || (spot as any).video_url);
 
   const PHONE_BY_SLUG: Record<string, string> = {
     boston: '010-7683-5819',
@@ -469,6 +507,47 @@ async function SpotDetailContent({
         <p style={{ fontSize: '15px', color: '#94a3b8', lineHeight: '1.6', marginBottom: '24px' }}>
           {spot.desc}
         </p>
+
+        {/* 홍보 영상 영역 (video_url이 있을 때만 자동재생 + 음소거 + 반복재생으로 노출) */}
+        {embedUrl && (
+          <div
+            style={{
+              background: '#1e293b',
+              border: '1px solid #38bdf8',
+              borderRadius: '14px',
+              padding: '16px',
+              marginBottom: '28px',
+            }}
+          >
+            <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '12px' }}>
+              🎬 매장 홍보 영상 (음소거 자동 재생)
+            </div>
+            <div
+              style={{
+                width: '100%',
+                maxWidth: '420px',
+                margin: '0 auto',
+                borderRadius: '12px',
+                overflow: 'hidden',
+                background: '#000',
+                border: '1px solid #334155',
+              }}
+            >
+              <iframe
+                src={embedUrl}
+                title={`${spot.name} 홍보 영상`}
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+                style={{
+                  width: '100%',
+                  aspectRatio: '9 / 16',
+                  border: 0,
+                  display: 'block',
+                }}
+              />
+            </div>
+          </div>
+        )}
 
         {/* 2. 가격 요약 배너 */}
         <div

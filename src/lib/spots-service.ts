@@ -175,7 +175,7 @@ export async function getSpotBySlug(
       notice: tr.notice || '',
       contact_label: tr.contact_label,
       contact_link: tr.contact_link,
-    };
+    } as SpotDetail;
   } catch {
     return fallback;
   }
