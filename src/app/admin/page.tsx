@@ -163,7 +163,7 @@ export default function AdminPage() {
         .filter(Boolean);
 
 // 4. 한국어 + 4개 국어 자동 번역 생성 및 일괄 저장
-      const baseKoRow = {
+const baseKoRow = {
         spot_id: spotData.id,
         lang: 'ko',
         name: nameKo,
@@ -173,6 +173,7 @@ export default function AdminPage() {
         description: descKo,
         location,
         subway,
+        payment_method: '현금 / 카드 / 계좌이체',
         price_guide: priceGuideKo,
         early_price: earlyPrice,
         early_desc: earlyDesc,
