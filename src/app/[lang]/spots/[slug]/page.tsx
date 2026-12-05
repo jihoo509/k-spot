@@ -737,80 +737,94 @@ async function SpotDetailContent({
           ))}
         </div>
 
-        {/* 6. 위치 안내, 전화번호 및 구글 지도 */}
-        <section style={{ marginBottom: '28px' }}>
-          <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '10px' }}>📍 {copy.mapHeading}</h2>
+{/* 6. 위치 안내, 전화번호 및 구글 지도 */}
+        {(() => {
+          // 층수/호수(지하1층, 2층, 301호 등) 제거하여 구글 지도 핀 정확도 향상
+          const cleanKoAddress = (mapAddressText || '')
+            .replace(/\s*(지하\s*\d*층|\d+층|\d+호).*$/i, '')
+            .trim();
 
-          <div
-            style={{
-              background: '#1e293b',
-              border: '1px solid #334155',
-              borderRadius: '12px',
-              padding: '14px 16px',
-              marginBottom: '12px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '12px',
-            }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <div style={{ fontSize: '13px', color: '#e2e8f0' }}>{mapAddressText}</div>
-              <div style={{ fontSize: '13px', color: '#94a3b8' }}>
-                {copy.telLabel}: <strong style={{ color: '#38bdf8' }}>{officialPhone}</strong>
+          // 검색 쿼리는 항상 정확한 한국 주소(또는 매장명) 사용
+          const finalMapQuery = encodeURIComponent(cleanKoAddress || spot.name);
+          const mapEmbedUrl = `https://maps.google.com/maps?q=${finalMapQuery}&hl=${lang}&z=16&output=embed`;
+          const mapDirectLink = `https://www.google.com/maps/search/?api=1&query=${finalMapQuery}`;
+
+          return (
+            <section style={{ marginBottom: '28px' }}>
+              <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '10px' }}>📍 {copy.mapHeading}</h2>
+
+              <div
+                style={{
+                  background: '#1e293b',
+                  border: '1px solid #334155',
+                  borderRadius: '12px',
+                  padding: '14px 16px',
+                  marginBottom: '12px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div style={{ fontSize: '13px', color: '#e2e8f0' }}>{mapAddressText}</div>
+                  <div style={{ fontSize: '13px', color: '#94a3b8' }}>
+                    {copy.telLabel}: <strong style={{ color: '#38bdf8' }}>{officialPhone}</strong>
+                  </div>
+                </div>
+
+                <a
+                  href={telHref}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: '8px',
+                    background: '#0284c7',
+                    color: '#ffffff',
+                    fontSize: '12px',
+                    fontWeight: 'bold',
+                    textDecoration: 'none',
+                  }}
+                >
+                  📞 {copy.callBtn}
+                </a>
               </div>
-            </div>
 
-            <a
-              href={telHref}
-              style={{
-                padding: '8px 14px',
-                borderRadius: '8px',
-                background: '#0284c7',
-                color: '#ffffff',
-                fontSize: '12px',
-                fontWeight: 'bold',
-                textDecoration: 'none',
-              }}
-            >
-              📞 {copy.callBtn}
-            </a>
-          </div>
-
-          <div
-            style={{
-              position: 'relative',
-              width: '100%',
-              height: '240px',
-              borderRadius: '12px',
-              overflow: 'hidden',
-              border: '1px solid #334155',
-              marginBottom: '8px',
-            }}
-          >
-            <iframe
-              title="Google Map"
-              width="100%"
-              height="100%"
-              style={{ border: 0 }}
-              loading="lazy"
-              allowFullScreen
-              referrerPolicy="no-referrer-when-downgrade"
-              src={`https://maps.google.com/maps?q=${mapAddressQuery}&t=&z=16&ie=UTF8&iwloc=&output=embed`}
-            />
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${mapAddressQuery}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ fontSize: '12px', color: '#38bdf8', textDecoration: 'none', fontWeight: 'bold' }}
-            >
-              {copy.openGoogleMaps}
-            </a>
-          </div>
-        </section>
+              <div
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  height: '240px',
+                  borderRadius: '12px',
+                  overflow: 'hidden',
+                  border: '1px solid #334155',
+                  marginBottom: '8px',
+                }}
+              >
+                <iframe
+                  title="Google Map"
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  loading="lazy"
+                  allowFullScreen
+                  referrerPolicy="no-referrer-when-downgrade"
+                  src={mapEmbedUrl}
+                />
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <a
+                  href={mapDirectLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontSize: '12px', color: '#38bdf8', textDecoration: 'none', fontWeight: 'bold' }}
+                >
+                  {copy.openGoogleMaps}
+                </a>
+              </div>
+            </section>
+          );
+        })()}
 
 {/* 7. 방문 전 필수 확인사항 */}
      <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '12px', padding: '16px', marginBottom: '28px' }}>
