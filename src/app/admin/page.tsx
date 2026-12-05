@@ -337,7 +337,7 @@ const getCategoryKey = (cat: string) => {
       const finalCategoryKey = getCategoryKey(categoryInput);
       const finalRegionKey = getRegionKey(regionInput);
 
-      // 2. 번역 API로 넘길 기준 데이터
+// 2. 번역 API로 넘길 기준 데이터
       const baseKoData = {
         name: nameKo,
         category_name: categoryInput,
@@ -352,6 +352,7 @@ const getCategoryKey = (cat: string) => {
         early_desc: industryType === 'karaoke' ? earlyDesc : null,
         regular_price: industryType === 'karaoke' ? regularPrice : null,
         regular_desc: industryType === 'karaoke' ? regularDesc : null,
+        table_rows: industryType === 'karaoke' ? [] : tableRows, // 👈 추가
         features: parsedFeatures,
         notices: parsedNotices,
       };
@@ -421,7 +422,7 @@ const getCategoryKey = (cat: string) => {
         table_rows: industryType === 'karaoke' ? [] : tableRows,
       };
 
-      const extraRows = Object.keys(autoTranslations).map((langKey) => {
+const extraRows = Object.keys(autoTranslations).map((langKey) => {
         const item = autoTranslations[langKey];
         const cleanLang = (item.lang || langKey).toLowerCase();
         return {
@@ -429,6 +430,7 @@ const getCategoryKey = (cat: string) => {
           lang: cleanLang,
           ...item,
           table_rows: item.table_rows || (industryType === 'karaoke' ? [] : tableRows),
+          notice: item.notices?.[0] || item.notice || null, // 👈 언어별 번역된 첫 공지 반영
         };
       });
 

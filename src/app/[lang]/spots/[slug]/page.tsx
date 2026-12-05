@@ -81,6 +81,11 @@ const DETAIL_I18N: Record<
     colRegular: string;
     rows: { guests: string; early: string; regular: string }[];
     tableNote: string;
+    // 👇 맞춤 요금표용 다국어 필드 추가
+    customTableHeading: string;
+    colCustomCat: string;
+    colCustomDetail: string;
+    colCustomPrice: string;
     stepsHeading: string;
     steps: { step: string; title: string; desc: string }[];
     featuresHeading: string;
@@ -89,7 +94,7 @@ const DETAIL_I18N: Record<
     mapDesc: string;
     openGoogleMaps: string;
     noticeHeading: string;
-    videoHeading: string; //
+    videoHeading: string;
     notices: string[];
   }
 > = {
@@ -118,6 +123,10 @@ const DETAIL_I18N: Record<
       { guests: '4인 방문', early: '630,000원', regular: '660,000원' },
     ],
     tableNote: '* 기본 위스키 1병 + 과일 안주 + 맥주 무제한 제공 기준',
+    customTableHeading: '요금 및 구성표',
+    colCustomCat: '구분 / 위치',
+    colCustomDetail: '상세 구성',
+    colCustomPrice: '금액',
     stepsHeading: '이용 절차 안내',
     steps: [
       { step: '01', title: '예약 문의 (예약금 없음)', desc: '희망 시간, 인원수 전달 시 즉시 룸 상황 및 총액 확정' },
@@ -168,6 +177,10 @@ const DETAIL_I18N: Record<
       { guests: '4名様', early: '630,000ウォン', regular: '660,000ウォン' },
     ],
     tableNote: '※ 基本ウイスキー1本＋フルーツ盛り合わせ＋ビール飲み放題基準',
+    customTableHeading: '料金・プラン案内',
+    colCustomCat: '区分 / エリア',
+    colCustomDetail: '詳細内容',
+    colCustomPrice: '料金',
     stepsHeading: 'ご利用の流れ',
     steps: [
       { step: '01', title: 'お問い合わせ・空き確認（予約金なし）', desc: 'ご希望日時と人数をお知らせいただければ、空室状況と総額をご案内' },
@@ -218,6 +231,10 @@ const DETAIL_I18N: Record<
       { guests: '4 位', early: '630,000 韓元', regular: '660,000 韓元' },
     ],
     tableNote: '＊ 以基本威士忌1瓶＋水果拼盤＋啤酒暢飲為基準',
+    customTableHeading: '消費項目與收費表',
+    colCustomCat: '類別 / 位置',
+    colCustomDetail: '方案細項',
+    colCustomPrice: '金額',
     stepsHeading: '消費與入場流程',
     steps: [
       { step: '01', title: '線上/電話諮詢（免訂金）', desc: '提供預計時間與人數，立即確認包廂空房與預算總額' },
@@ -268,6 +285,10 @@ const DETAIL_I18N: Record<
       { guests: '4 人', early: '630,000 韩元', regular: '660,000 韩元' },
     ],
     tableNote: '* 按基础威士忌1瓶＋果盘＋啤酒畅饮标准计算',
+    customTableHeading: '消费项目与收费表',
+    colCustomCat: '类别 / 位置',
+    colCustomDetail: '套餐明细',
+    colCustomPrice: '金额',
     stepsHeading: '到店消费流程',
     steps: [
       { step: '01', title: '提前咨询（无需订金）', desc: '告知预计到店时间与人数，即时确认包厢余量与总价' },
@@ -318,6 +339,10 @@ const DETAIL_I18N: Record<
       { guests: '4 Guests', early: '₩630,000', regular: '₩660,000' },
     ],
     tableNote: '* Based on 1 standard whiskey bottle + fruit platter + unlimited beer',
+    customTableHeading: 'Rates & Packages',
+    colCustomCat: 'Category / Zone',
+    colCustomDetail: 'Details',
+    colCustomPrice: 'Price',
     stepsHeading: 'How It Works',
     steps: [
       { step: '01', title: 'Send Inquiry (No Deposit)', desc: 'Share your preferred time and guest count to check room availability and total price' },
@@ -609,24 +634,26 @@ async function SpotDetailContent({
           )}
         </div>
 
-        {/* 3. 맞춤 요금표 (클럽 / 마사지 / 기타) 또는 가라오케 기본 요금표 */}
+{/* 3. 맞춤 요금표 (클럽 / 마사지 / 기타) 또는 가라오케 기본 요금표 */}
         {hasTableRows ? (
           <div style={{ marginBottom: '28px' }}>
             <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>
               {categoryKey === 'club' ? '🎧 ' : categoryKey === 'massage' ? '💆 ' : '📋 '}
-              {spot.name} 요금 및 구성표
+              {spot.name} {copy.customTableHeading}
             </h2>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                 <thead>
                   <tr style={{ background: '#1e293b', color: '#94a3b8' }}>
                     <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>
-                      {categoryKey === 'massage' ? '코스명' : '구분 / 위치'}
+                      {copy.colCustomCat}
                     </th>
                     <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>
-                      {categoryKey === 'massage' ? '시간 / 상세' : '상세 구성'}
+                      {copy.colCustomDetail}
                     </th>
-                    <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>금액</th>
+                    <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>
+                      {copy.colCustomPrice}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -673,7 +700,7 @@ async function SpotDetailContent({
             </div>
           </div>
         )}
-
+        
         {/* 4. 이용 절차 */}
         <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>{copy.stepsHeading}</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '28px' }}>
@@ -774,15 +801,18 @@ async function SpotDetailContent({
           </div>
         </section>
 
-        {/* 7. 방문 전 필수 확인사항 */}
-        <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '12px', padding: '16px', marginBottom: '28px' }}>
-          <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#f87171', marginBottom: '6px' }}>⚠️ {copy.noticeHeading}</div>
-          <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: '#cbd5e1', lineHeight: '1.6' }}>
-            {(spot.notice ? [spot.notice, ...copy.notices.slice(1)] : copy.notices).map((n, idx) => (
-              <li key={idx}>{n}</li>
-            ))}
-          </ul>
-        </div>
+{/* 7. 방문 전 필수 확인사항 */}
+     <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '12px', padding: '16px', marginBottom: '28px' }}>
+       <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#f87171', marginBottom: '6px' }}>⚠️ {copy.noticeHeading}</div>
+       <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: '#cbd5e1', lineHeight: '1.6' }}>
+         {(Array.isArray((spot as any).notices) && (spot as any).notices.length > 0
+           ? (spot as any).notices
+           : copy.notices
+         ).map((n: string, idx: number) => (
+           <li key={idx}>{n}</li>
+         ))}
+       </ul>
+     </div>
       </main>
 
       {/* 하단 2버튼 */}

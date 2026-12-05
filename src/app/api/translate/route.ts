@@ -26,6 +26,7 @@ export async function POST(req: NextRequest) {
       early_desc = '',
       regular_price = '',
       regular_desc = '',
+      table_rows = [],
       features = [],
       notices = [],
     } = body;
@@ -39,8 +40,10 @@ Translate the provided Korean venue details into:
 
 Rules:
 1. Translate accurately while keeping brand names and nuance natural for global tourists.
-2. For prices and phone numbers, keep them recognizable and intuitive.
-3. Respond ONLY with a valid JSON object matching the requested schema. Do NOT include markdown code blocks, backticks, or any conversational text.`;
+2. For prices, maintain the currency/numbers intuitively.
+3. In "table_rows", translate "category" and "detail" fields. Keep "price" as is or natural.
+4. In "table_headers", provide translated labels for ["category", "detail", "price", "headingSuffix"].
+5. Respond ONLY with a valid JSON object matching the requested schema. Do NOT include markdown code blocks, backticks, or any conversational text.`;
 
     const userContent = JSON.stringify({
       name,
@@ -55,6 +58,7 @@ Rules:
       early_desc,
       regular_price,
       regular_desc,
+      table_rows,
       features,
       notices,
     });
@@ -76,6 +80,8 @@ Target output JSON format:
     "early_desc": "...",
     "regular_price": "...",
     "regular_desc": "...",
+    "table_headers": { "category": "...", "detail": "...", "price": "...", "headingSuffix": "料金および構成表" },
+    "table_rows": [{ "category": "...", "detail": "...", "price": "..." }],
     "features": ["...", "..."],
     "notices": ["...", "..."]
   },
@@ -87,21 +93,13 @@ Target output JSON format:
 Original Korean Data to translate:
 ${userContent}`;
 
-// 변경 후 코드
-const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
 
     const geminiRes = await fetch(geminiUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: promptText }],
-          },
-        ],
+        contents: [{ role: 'user', parts: [{ text: promptText }] }],
         generationConfig: {
           responseMimeType: 'application/json',
           temperature: 0.2,
@@ -111,7 +109,6 @@ const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemin
 
     if (!geminiRes.ok) {
       const errText = await geminiRes.text();
-      console.error('[Gemini Translation Error]:', errText);
       return NextResponse.json(
         { error: `Gemini API 오류 (${geminiRes.status}): ${errText}` },
         { status: 500 }
@@ -120,12 +117,10 @@ const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemin
 
     const geminiData = await geminiRes.json();
     const rawReply = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-
     if (!rawReply) {
       throw new Error('Gemini로부터 유효한 텍스트 응답을 받지 못했습니다.');
     }
 
-    // 마크다운 백틱 혹시 남아있을 경우 대비 정제
     const cleanedJson = rawReply
       .replace(/^```json\s*/i, '')
       .replace(/^```\s*/i, '')
@@ -151,14 +146,15 @@ const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemin
         early_desc: t.early_desc || early_desc,
         regular_price: t.regular_price || regular_price,
         regular_desc: t.regular_desc || regular_desc,
+        table_rows: Array.isArray(t.table_rows) && t.table_rows.length > 0 ? t.table_rows : table_rows,
         features: Array.isArray(t.features) ? t.features : features,
         notices: Array.isArray(t.notices) ? t.notices : notices,
+        notice: Array.isArray(t.notices) && t.notices[0] ? t.notices[0] : (body.notice || ''),
       };
     }
 
     return NextResponse.json({ translations });
   } catch (error: any) {
-    console.error('번역 라우트 처리 에러:', error);
     return NextResponse.json(
       { error: error?.message || '번역 처리 중 오류가 발생했습니다.' },
       { status: 500 }
