@@ -417,11 +417,13 @@ async function SpotDetailContent({
   const hasTableRows = tableRows.length > 0;
   const youtubeInfo = getYoutubeEmbedInfo((spot as any).videoUrl || (spot as any).video_url);
 
-  const PHONE_BY_SLUG: Record<string, string> = {
-    boston: '010-7683-5819',
-  };
-  const officialPhone = (spot as any).phone || PHONE_BY_SLUG[slug] || '010-7683-5819';
-  const telHref = `tel:${officialPhone.replace(/[^0-9]/g, '')}`;
+  const officialPhone =
+    spotAny.phone ||
+    spotAny.spots?.phone ||
+    (spot as any)?.spots_master?.phone ||
+    '';
+
+const telHref = officialPhone ? `tel:${officialPhone.replace(/[^0-9+]/g, '')}` : '#';
 
   const displayFeatures =
     spot.features && spot.features.length > 0
@@ -441,8 +443,21 @@ async function SpotDetailContent({
         })
       : copy.features;
 
+// 화면에 글자로 표시할 주소 (각국 언어로 번역된 주소 유지)
   const mapAddressText = spot.location || copy.mapDesc;
-  const mapAddressQuery = encodeURIComponent(mapAddressText);
+
+  // 구글 지도 검색에 던질 텍스트: 한국어/영문 주소를 우선 탐색하고 층수 제거
+  const cleanAddr = String(
+    (spot as any).ko_location ||
+    (spot as any).spots?.location ||
+    (lang === 'ko' || lang === 'en' ? mapAddressText : '')
+  )
+    .replace(/\s*(지하\s*\d*층|\d+층|\d+호).*$/i, '')
+    .trim();
+
+  // 주소가 없거나 일/중 번역 상태일 때는 '매장명 Gangnam Seoul'로 안전하게 핀 고정
+  const mapSearchKeyword = cleanAddr || `${spot.name} Gangnam Seoul`;
+  const mapAddressQuery = encodeURIComponent(mapSearchKeyword);
 
   return (
     <div
@@ -739,13 +754,18 @@ async function SpotDetailContent({
 
 {/* 6. 위치 안내, 전화번호 및 구글 지도 */}
         {(() => {
-          // 층수/호수(지하1층, 2층, 301호 등) 제거하여 구글 지도 핀 정확도 향상
-          const cleanKoAddress = (mapAddressText || '')
+          // 한국어 원문 주소가 있으면 우선 사용, 없으면 매장명 + 서울로 fallback
+          const rawKoAddr =
+            (spot as any).ko_location ||
+            (spot as any).koLocation ||
+            (lang === 'ko' || lang === 'en' ? mapAddressText : '');
+
+          const cleanAddr = String(rawKoAddr || '')
             .replace(/\s*(지하\s*\d*층|\d+층|\d+호).*$/i, '')
             .trim();
 
-          // 검색 쿼리는 항상 정확한 한국 주소(또는 매장명) 사용
-          const finalMapQuery = encodeURIComponent(cleanKoAddress || spot.name);
+          const searchKeyword = cleanAddr || `${spot.name} 서울`;
+          const finalMapQuery = encodeURIComponent(searchKeyword);
           const mapEmbedUrl = `https://maps.google.com/maps?q=${finalMapQuery}&hl=${lang}&z=16&output=embed`;
           const mapDirectLink = `https://www.google.com/maps/search/?api=1&query=${finalMapQuery}`;
 
@@ -801,16 +821,16 @@ async function SpotDetailContent({
                   marginBottom: '8px',
                 }}
               >
-                <iframe
-                  title="Google Map"
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  loading="lazy"
-                  allowFullScreen
-                  referrerPolicy="no-referrer-when-downgrade"
-                  src={mapEmbedUrl}
-                />
+<iframe
+  title="Google Map"
+  width="100%"
+  height="100%"
+  style={{ border: 0 }}
+  loading="lazy"
+  allowFullScreen
+  referrerPolicy="no-referrer-when-downgrade"
+  src={`https://maps.google.com/maps?q=${mapAddressQuery}&hl=${lang}&t=&z=16&ie=UTF8&iwloc=&output=embed`}
+/>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <a
@@ -860,7 +880,13 @@ async function SpotDetailContent({
             : 'https://line.me/R/'
         }
         wechatId={(spot as any).wechat_id || ''}
-        whatsappLink="https://wa.me/821076835819"
+        whatsappLink={
+          (spot as any).whatsapp
+            ? `https://wa.me/${String((spot as any).whatsapp).replace(/[^0-9]/g, '')}`
+            : officialPhone
+            ? `https://wa.me/82${officialPhone.replace(/[^0-9]/g, '').replace(/^0/, '')}`
+            : 'https://wa.me/'
+        }
         instagramId={(spot as any).instagram_id || 'elite_gangnam'}
       />
     </div>
