@@ -21,6 +21,12 @@ export async function getSpotsByLang(lang: string): Promise<SpotDetail[]> {
         image_url,
         video_url,
         hours,
+        phone,
+        kakao_id,
+        line_id,
+        wechat_id,
+        instagram_id,
+        whatsapp,
         sort_order,
         spot_translations (
           lang,
@@ -75,6 +81,12 @@ export async function getSpotsByLang(lang: string): Promise<SpotDetail[]> {
           location: tr.location,
           subway: tr.subway,
           hours: spot.hours,
+          phone: spot.phone || '',
+          kakao_id: spot.kakao_id || '',
+          line_id: spot.line_id || '',
+          wechat_id: spot.wechat_id || '',
+          instagram_id: spot.instagram_id || '',
+          whatsapp: spot.whatsapp || '',
           price_guide: tr.price_guide,
           room_types: tr.room_types || [],
           payment_method: tr.payment_method,
@@ -111,6 +123,12 @@ export async function getSpotBySlug(
         image_url,
         video_url,
         hours,
+        phone,
+        kakao_id,
+        line_id,
+        wechat_id,
+        instagram_id,
+        whatsapp,
         spot_translations (
           lang,
           category_name,
@@ -148,6 +166,8 @@ export async function getSpotBySlug(
       translations.find((t) => t.lang === 'ko') ||
       translations[0];
 
+    const koTr = translations.find((t) => t.lang === 'ko');
+
     if (!tr) {
       return fallback;
     }
@@ -168,18 +188,26 @@ export async function getSpotBySlug(
       location: tr.location,
       subway: tr.subway,
       hours: (data as any).hours,
+      phone: (data as any).phone || '',
+      kakao_id: (data as any).kakao_id || '',
+      line_id: (data as any).line_id || '',
+      wechat_id: (data as any).wechat_id || '',
+      instagram_id: (data as any).instagram_id || '',
+      whatsapp: (data as any).whatsapp || '',
       price_guide: tr.price_guide,
       room_types: tr.room_types || [],
       payment_method: tr.payment_method,
       notice: tr.notice || '',
       contact_label: tr.contact_label,
       contact_link: tr.contact_link,
-      // 👇 여기에 5개 필드 매핑 추가
       early_price: tr.early_price,
       early_desc: tr.early_desc,
       regular_price: tr.regular_price,
       regular_desc: tr.regular_desc,
       table_rows: tr.table_rows || [],
+      // 지도 핀 정확도 보장을 위한 한국어 원문 주소/매장명 전달
+      ko_location: koTr?.location || tr.location || '',
+      ko_name: koTr?.name || tr.name || (data as any).slug,
     } as any;
   } catch {
     return fallback;
