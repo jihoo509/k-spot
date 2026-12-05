@@ -509,9 +509,10 @@ async function SpotDetailContent({
             {spot.subway ? `● ${spot.subway}` : copy.accessBadge}
           </span>
           <span style={{ color: '#475569' }}>|</span>
-          <span style={{ fontSize: '12px', color: '#94a3b8' }}>
-            {spot.hours || copy.hoursBadge}
-          </span>
+{/* 수정 코드 */}
+<span style={{ fontSize: '12px', color: '#94a3b8' }}>
+  {copy.hoursBadge || spot.hours}
+</span>
         </div>
 
         <h1 style={{ fontSize: '28px', fontWeight: '800', marginBottom: '12px' }}>
