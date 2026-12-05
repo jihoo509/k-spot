@@ -3,9 +3,6 @@ import { supabase } from './supabase';
 import { SPOTS_DATA, SpotDetail } from '@/data/spots';
 
 export async function getSpotsByLang(lang: string): Promise<SpotDetail[]> {
-  'use cache';
-  cacheLife('minutes');
-
   const fallbackSpots = Object.keys(SPOTS_DATA).map(
     (key) => SPOTS_DATA[key][lang] || SPOTS_DATA[key]['ko']
   );
@@ -98,9 +95,6 @@ export async function getSpotBySlug(
   slug: string,
   lang: string
 ): Promise<SpotDetail | null> {
-  'use cache';
-  cacheLife('minutes');
-
   const fallback = SPOTS_DATA[slug]?.[lang] || SPOTS_DATA[slug]?.['ko'] || null;
 
   if (!supabase) {
