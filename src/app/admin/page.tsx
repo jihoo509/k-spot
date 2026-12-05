@@ -188,8 +188,65 @@ export default function AdminPage() {
     setEditingSpotId(item.id);
     setSlug(item.slug || '');
     setNameKo(item.translation?.name || '');
-    setCategoryInput(item.category_key || '가라오케 · KTV');
-    setRegionInput(item.region_key || '강남 / 역삼');
+
+    const catKey = (item.category_key || '').toLowerCase();
+    const regKey = (item.region_key || '').toLowerCase();
+
+    if (
+      catKey === 'karaoke' ||
+      catKey === 'ktv' ||
+      catKey.includes('가라오케') ||
+      catKey.includes('ktv')
+    ) {
+      setIndustryType('karaoke');
+      setCategoryInput('가라오케 · KTV');
+      setEarlyPrice(item.translation?.early_price || '270,000원');
+      setEarlyDesc(item.translation?.early_desc || '주대 10만 + TC 12만 + 룸비 5만');
+      setRegularPrice(item.translation?.regular_price || '300,000원');
+      setRegularDesc(item.translation?.regular_desc || '주대 13만 + TC 12만 + 룸비 5만');
+    } else if (catKey === 'club' || catKey.includes('클럽') || catKey.includes('라운지')) {
+      setIndustryType('club');
+      setCategoryInput('클럽 · 라운지');
+      if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
+        setTableRows(item.translation.table_rows);
+      } else {
+        setTableRows([
+          { category: '스탠딩 / 바', detail: '원프리드링크 포함', price: '30,000원' },
+          { category: '1층 메인 홀 테이블', detail: '하드 2B 세트 + 핑거푸드', price: '700,000원~' },
+          { category: '2층 VIP 부스', detail: '샴페인 2B + 보드카 1B', price: '1,500,000원~' },
+          { category: '프라이빗 VIP 룸', detail: '돔페리뇽 세트 풀구성', price: '3,000,000원~' },
+        ]);
+      }
+    } else if (catKey === 'massage' || catKey.includes('마사지') || catKey.includes('스파')) {
+      setIndustryType('massage');
+      setCategoryInput('마사지 · 스파');
+      if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
+        setTableRows(item.translation.table_rows);
+      } else {
+        setTableRows([
+          { category: '건식 딥티슈 케어', detail: '60분 (전신 집중)', price: '100,000원' },
+          { category: '시그니처 아로마 테라피', detail: '90분 (아로마 + 풋스파)', price: '140,000원' },
+          { category: 'VIP 프리미엄 스웨디시', detail: '120분 (림프 순환 케어)', price: '190,000원' },
+        ]);
+      }
+    } else {
+      setIndustryType('custom');
+      setCategoryInput(item.category_key || '기타 업종');
+      if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
+        setTableRows(item.translation.table_rows);
+      }
+    }
+
+    if (regKey === 'gangnam' || regKey.includes('강남') || regKey.includes('역삼')) {
+      setRegionInput('강남 / 역삼');
+    } else if (regKey === 'busan-seomyeon' || regKey.includes('부산') || regKey.includes('서면')) {
+      setRegionInput('부산 / 서면');
+    } else if (regKey === 'hongdae' || regKey.includes('홍대')) {
+      setRegionInput('홍대');
+    } else {
+      setRegionInput(item.region_key || '기타');
+    }
+
     setHours(item.hours || '365일 24시간 연중무휴');
     setLocation(item.translation?.location || '');
     setSubway(item.translation?.subway || '');
@@ -201,29 +258,6 @@ export default function AdminPage() {
     setLineId(item.line_id || '');
     setWechatId(item.wechat_id || '');
     setInstagramId(item.instagram_id || '');
-
-    if (item.category_key.includes('가라오케') || item.category_key.includes('KTV')) {
-      setIndustryType('karaoke');
-      setEarlyPrice(item.translation?.early_price || '270,000원');
-      setEarlyDesc(item.translation?.early_desc || '주대 10만 + TC 12만 + 룸비 5만');
-      setRegularPrice(item.translation?.regular_price || '300,000원');
-      setRegularDesc(item.translation?.regular_desc || '주대 13만 + TC 12만 + 룸비 5만');
-    } else if (item.category_key.includes('클럽')) {
-      setIndustryType('club');
-      if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
-        setTableRows(item.translation.table_rows);
-      }
-    } else if (item.category_key.includes('마사지')) {
-      setIndustryType('massage');
-      if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
-        setTableRows(item.translation.table_rows);
-      }
-    } else {
-      setIndustryType('custom');
-      if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
-        setTableRows(item.translation.table_rows);
-      }
-    }
 
     if (item.translation?.features) {
       setFeaturesText(item.translation.features.join('\n'));
@@ -283,7 +317,10 @@ const parsedFeatures = featuresText.split('\n').map((s) => s.trim()).filter(Bool
       const parsedNotices = noticeText.split('\n').map((s) => s.trim()).filter(Boolean);
 
       // 1. 한국어 입력을 영문 시스템 키로 변환 (보스턴과 동일 규격)
-      const getCategoryKey = (cat: string) => {
+const getCategoryKey = (cat: string) => {
+        if (industryType === 'karaoke') return 'ktv';
+        if (industryType === 'club') return 'club';
+        if (industryType === 'massage') return 'massage';
         if (cat.includes('가라오케') || cat.includes('KTV')) return 'ktv';
         if (cat.includes('클럽') || cat.includes('라운지')) return 'club';
         if (cat.includes('마사지') || cat.includes('스파')) return 'massage';

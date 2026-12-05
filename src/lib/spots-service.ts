@@ -121,6 +121,11 @@ export async function getSpotBySlug(
           location,
           subway,
           price_guide,
+          early_price,
+          early_desc,
+          regular_price,
+          regular_desc,
+          table_rows,
           payment_method,
           notice,
           contact_label,
@@ -169,7 +174,13 @@ export async function getSpotBySlug(
       notice: tr.notice || '',
       contact_label: tr.contact_label,
       contact_link: tr.contact_link,
-    } as SpotDetail;
+      // 👇 여기에 5개 필드 매핑 추가
+      early_price: tr.early_price,
+      early_desc: tr.early_desc,
+      regular_price: tr.regular_price,
+      regular_desc: tr.regular_desc,
+      table_rows: tr.table_rows || [],
+    } as any;
   } catch {
     return fallback;
   }

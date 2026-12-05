@@ -5,6 +5,9 @@ import { getSpotBySlug } from '@/lib/spots-service';
 import SpotContactBar from '@/components/SpotContactBar';
 import SpotViewTracker from '@/components/SpotViewTracker';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 const LANGS = [
   { code: 'ko', label: 'KR' },
   { code: 'ja', label: 'JP' },
@@ -384,6 +387,12 @@ async function SpotDetailContent({
   }
 
   const copy = DETAIL_I18N[lang] || DETAIL_I18N.ko;
+  const spotAny = spot as any;
+  const categoryKey: string = spotAny.categoryKey || spotAny.category_key || '';
+  const tableRows: { category: string; detail: string; price: string }[] = Array.isArray(spotAny.table_rows)
+    ? spotAny.table_rows
+    : [];
+  const hasTableRows = tableRows.length > 0;
   const youtubeInfo = getYoutubeEmbedInfo((spot as any).videoUrl || (spot as any).video_url);
 
   const PHONE_BY_SLUG: Record<string, string> = {
@@ -564,7 +573,7 @@ async function SpotDetailContent({
   </div>
 )}
 
-        {/* 2. 가격 요약 배너 */}
+{/* 2. 가격 요약 배너 */}
         <div
           style={{
             background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
@@ -575,49 +584,98 @@ async function SpotDetailContent({
           }}
         >
           <div style={{ fontSize: '13px', color: '#94a3b8', marginBottom: '4px' }}>{copy.priceSummaryLabel}</div>
-          <div style={{ fontSize: '26px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '14px' }}>
+          <div style={{ fontSize: '26px', fontWeight: 'bold', color: '#38bdf8', marginBottom: hasTableRows ? '4px' : '14px' }}>
             {spot.price_guide || copy.priceRange}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <div style={{ background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155' }}>
-              <div style={{ fontSize: '12px', color: '#38bdf8', fontWeight: 'bold' }}>{copy.earlySlotTitle}</div>
-              <div style={{ fontSize: '16px', fontWeight: 'bold', marginTop: '2px' }}>{copy.earlySlotPrice}</div>
-              <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>{copy.earlySlotDesc}</div>
+          {!hasTableRows && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155' }}>
+                <div style={{ fontSize: '12px', color: '#38bdf8', fontWeight: 'bold' }}>{copy.earlySlotTitle}</div>
+                <div style={{ fontSize: '16px', fontWeight: 'bold', marginTop: '2px' }}>
+                  {spotAny.early_price || copy.earlySlotPrice}
+                </div>
+                <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                  {spotAny.early_desc || copy.earlySlotDesc}
+                </div>
+              </div>
+              <div style={{ background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155' }}>
+                <div style={{ fontSize: '12px', color: '#e2e8f0', fontWeight: 'bold' }}>{copy.allTimeTitle}</div>
+                <div style={{ fontSize: '16px', fontWeight: 'bold', marginTop: '2px' }}>
+                  {spotAny.regular_price || copy.allTimePrice}
+                </div>
+                <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+                  {spotAny.regular_desc || copy.allTimeDesc}
+                </div>
+              </div>
             </div>
-            <div style={{ background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155' }}>
-              <div style={{ fontSize: '12px', color: '#e2e8f0', fontWeight: 'bold' }}>{copy.allTimeTitle}</div>
-              <div style={{ fontSize: '16px', fontWeight: 'bold', marginTop: '2px' }}>{copy.allTimePrice}</div>
-              <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>{copy.allTimeDesc}</div>
-            </div>
-          </div>
+          )}
         </div>
 
-        {/* 3. 인원별 정찰 요금표 */}
-        <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>{copy.tableHeading}</h2>
-        <div style={{ overflowX: 'auto', marginBottom: '28px' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-            <thead>
-              <tr style={{ background: '#1e293b', color: '#94a3b8' }}>
-                <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>{copy.colGuests}</th>
-                <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>{copy.colEarly}</th>
-                <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>{copy.colRegular}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {copy.rows.map((row, idx) => (
-                <tr key={idx}>
-                  <td style={{ padding: '12px 10px', borderBottom: '1px solid #1e293b' }}>{row.guests}</td>
-                  <td style={{ padding: '12px 10px', borderBottom: '1px solid #1e293b', color: '#38bdf8' }}>{row.early}</td>
-                  <td style={{ padding: '12px 10px', borderBottom: '1px solid #1e293b', color: '#cbd5e1' }}>{row.regular}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>
-            {copy.tableNote}
+        {/* 3. 맞춤 요금표 (클럽 / 마사지 / 기타) 또는 가라오케 기본 요금표 */}
+        {hasTableRows ? (
+          <div style={{ marginBottom: '28px' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>
+              {categoryKey === 'club' ? '🎧 ' : categoryKey === 'massage' ? '💆 ' : '📋 '}
+              {spot.name} 요금 및 구성표
+            </h2>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ background: '#1e293b', color: '#94a3b8' }}>
+                    <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>
+                      {categoryKey === 'massage' ? '코스명' : '구분 / 위치'}
+                    </th>
+                    <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>
+                      {categoryKey === 'massage' ? '시간 / 상세' : '상세 구성'}
+                    </th>
+                    <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>금액</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tableRows.map((row, idx) => (
+                    <tr key={idx}>
+                      <td style={{ padding: '12px 10px', borderBottom: '1px solid #1e293b', fontWeight: 'bold' }}>
+                        {row.category}
+                      </td>
+                      <td style={{ padding: '12px 10px', borderBottom: '1px solid #1e293b', color: '#cbd5e1' }}>
+                        {row.detail}
+                      </td>
+                      <td style={{ padding: '12px 10px', borderBottom: '1px solid #1e293b', color: '#10b981', fontWeight: 'bold' }}>
+                        {row.price}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div style={{ marginBottom: '28px' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>{copy.tableHeading}</h2>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ background: '#1e293b', color: '#94a3b8' }}>
+                    <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>{copy.colGuests}</th>
+                    <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>{copy.colEarly}</th>
+                    <th style={{ padding: '10px', borderBottom: '1px solid #334155' }}>{copy.colRegular}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {copy.rows.map((row, idx) => (
+                    <tr key={idx}>
+                      <td style={{ padding: '12px 10px', borderBottom: '1px solid #1e293b' }}>{row.guests}</td>
+                      <td style={{ padding: '12px 10px', borderBottom: '1px solid #1e293b', color: '#38bdf8' }}>{row.early}</td>
+                      <td style={{ padding: '12px 10px', borderBottom: '1px solid #1e293b', color: '#cbd5e1' }}>{row.regular}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div style={{ fontSize: '11px', color: '#64748b', marginTop: '6px' }}>{copy.tableNote}</div>
+            </div>
+          </div>
+        )}
 
         {/* 4. 이용 절차 */}
         <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>{copy.stepsHeading}</h2>
