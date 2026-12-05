@@ -282,7 +282,25 @@ export default function AdminPage() {
 const parsedFeatures = featuresText.split('\n').map((s) => s.trim()).filter(Boolean);
       const parsedNotices = noticeText.split('\n').map((s) => s.trim()).filter(Boolean);
 
-      // 1. 공통 한국어 기본 데이터 (번역 API 입력값)
+      // 1. 한국어 입력을 영문 시스템 키로 변환 (보스턴과 동일 규격)
+      const getCategoryKey = (cat: string) => {
+        if (cat.includes('가라오케') || cat.includes('KTV')) return 'ktv';
+        if (cat.includes('클럽') || cat.includes('라운지')) return 'club';
+        if (cat.includes('마사지') || cat.includes('스파')) return 'massage';
+        return 'etc';
+      };
+
+      const getRegionKey = (reg: string) => {
+        if (reg.includes('강남') || reg.includes('역삼')) return 'gangnam';
+        if (reg.includes('부산') || reg.includes('서면')) return 'busan-seomyeon';
+        if (reg.includes('홍대')) return 'hongdae';
+        return 'other';
+      };
+
+      const finalCategoryKey = getCategoryKey(categoryInput);
+      const finalRegionKey = getRegionKey(regionInput);
+
+      // 2. 번역 API로 넘길 기준 데이터
       const baseKoData = {
         name: nameKo,
         category_name: categoryInput,
@@ -301,7 +319,7 @@ const parsedFeatures = featuresText.split('\n').map((s) => s.trim()).filter(Bool
         notices: parsedNotices,
       };
 
-      // 2. 다국어 자동 번역 호출 (4개 언어: ja, zh-cn, zh-tw, en)
+      // 3. 다국어 자동 번역 호출
       let autoTranslations: Record<string, any> = {};
       try {
         const res = await fetch('/api/translate', {
@@ -314,113 +332,78 @@ const parsedFeatures = featuresText.split('\n').map((s) => s.trim()).filter(Bool
           const transJson = await res.json();
           autoTranslations = transJson?.translations || {};
         } else {
-          console.error('번역 API 응답 실패:', await res.text());
+          const errText = await res.text();
+          console.error('번역 API 오류 응답:', errText);
+          alert('번역 서버 오류가 발생했습니다. 개발자 콘솔을 확인해주세요.');
         }
       } catch (trErr) {
-        console.error('번역 API 통신 에러:', trErr);
+        console.error('번역 API 네트워크 오류:', trErr);
+        alert('번역 API와 통신할 수 없습니다.');
       }
 
+      // 4. spots 마스터 테이블 저장 (영문 키 반영)
+      const spotPayload = {
+        slug,
+        category_key: finalCategoryKey,
+        region_key: finalRegionKey,
+        image_url: finalImageUrl || null,
+        video_url: videoUrl.trim() || null,
+        hours,
+        phone,
+        kakao_id: kakaoId || null,
+        line_id: lineId || null,
+        wechat_id: wechatId || null,
+        instagram_id: instagramId || null,
+      };
+
+      let targetSpotId = editingSpotId;
+
       if (editingSpotId) {
-        // [기존 매장 수정: UPDATE]
         const { error: updateSpotErr } = await supabase
           .from('spots')
-          .update({
-            slug,
-            category_key: categoryInput,
-            region_key: regionInput,
-            image_url: finalImageUrl || null,
-            video_url: videoUrl.trim() || null,
-            hours,
-            phone,
-            kakao_id: kakaoId || null,
-            line_id: lineId || null,
-            wechat_id: wechatId || null,
-            instagram_id: instagramId || null,
-          })
+          .update(spotPayload)
           .eq('id', editingSpotId);
 
         if (updateSpotErr) throw updateSpotErr;
-
-        // 한국어 원본 + 번역된 외국어 4개 모두 upsert(있으면 갱신, 없으면 추가)
-        const updateRows = [
-          {
-            spot_id: editingSpotId,
-            lang: 'ko',
-            ...baseKoData,
-            table_rows: industryType === 'karaoke' ? [] : tableRows,
-          },
-          ...Object.keys(autoTranslations).map((langKey) => {
-            const item = autoTranslations[langKey];
-            const cleanLang = (item.lang || langKey).toLowerCase(); // zh-cn, zh-tw 소문자 보장
-            return {
-              spot_id: editingSpotId,
-              lang: cleanLang,
-              ...item,
-              table_rows: item.table_rows || (industryType === 'karaoke' ? [] : tableRows),
-            };
-          }),
-        ];
-
-        const { error: upsertErr } = await supabase
-          .from('spot_translations')
-          .upsert(updateRows, { onConflict: 'spot_id,lang' });
-
-        if (upsertErr) throw upsertErr;
-
-        alert(`[${nameKo}] 매장 정보와 5개 언어 번역이 성공적으로 수정되었습니다!`);
       } else {
-        // [신규 매장 등록: INSERT]
-        const { data: spotData, error: spotError } = await supabase
+        const { data: newSpot, error: insertSpotErr } = await supabase
           .from('spots')
-          .insert({
-            slug,
-            category_key: categoryInput,
-            region_key: regionInput,
-            image_url: finalImageUrl || null,
-            video_url: videoUrl.trim() || null,
-            hours,
-            phone,
-            kakao_id: kakaoId || null,
-            line_id: lineId || null,
-            wechat_id: wechatId || null,
-            instagram_id: instagramId || null,
-          })
+          .insert(spotPayload)
           .select()
           .single();
 
-        if (spotError) throw spotError;
-
-        // 한국어 원본 행
-        const baseKoRow = {
-          spot_id: spotData.id,
-          lang: 'ko',
-          ...baseKoData,
-          table_rows: industryType === 'karaoke' ? [] : tableRows,
-        };
-
-        // 외국어 번역 행들 (소문자 lang 코드 매핑)
-        const extraRows = Object.keys(autoTranslations).map((langKey) => {
-          const item = autoTranslations[langKey];
-          const cleanLang = (item.lang || langKey).toLowerCase();
-          return {
-            spot_id: spotData.id,
-            lang: cleanLang,
-            ...item,
-            table_rows: item.table_rows || baseKoRow.table_rows,
-          };
-        });
-
-        const translationRows = [baseKoRow, ...extraRows];
-
-        const { error: trError } = await supabase
-          .from('spot_translations')
-          .upsert(translationRows, { onConflict: 'spot_id,lang' });
-
-        if (trError) throw trError;
-
-        alert(`[${nameKo}] 매장과 5개 언어 번역이 정상 등록되었습니다!`);
+        if (insertSpotErr) throw insertSpotErr;
+        targetSpotId = newSpot.id;
       }
 
+      // 5. 5개 언어 번역 행 조합
+      const baseKoRow = {
+        spot_id: targetSpotId,
+        lang: 'ko',
+        ...baseKoData,
+        table_rows: industryType === 'karaoke' ? [] : tableRows,
+      };
+
+      const extraRows = Object.keys(autoTranslations).map((langKey) => {
+        const item = autoTranslations[langKey];
+        const cleanLang = (item.lang || langKey).toLowerCase();
+        return {
+          spot_id: targetSpotId,
+          lang: cleanLang,
+          ...item,
+          table_rows: item.table_rows || (industryType === 'karaoke' ? [] : tableRows),
+        };
+      });
+
+      const allRows = [baseKoRow, ...extraRows];
+
+      // 6. 이전 번역 삭제 후 재등록
+      await supabase.from('spot_translations').delete().eq('spot_id', targetSpotId);
+      const { error: trInsertErr } = await supabase.from('spot_translations').insert(allRows);
+
+      if (trInsertErr) throw trInsertErr;
+
+      alert(`[${nameKo}] 매장 정보와 번역이 정상 저장되었습니다!`);
       resetForm();
       fetchStats();
     } catch (err: any) {
