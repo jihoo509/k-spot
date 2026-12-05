@@ -5,9 +5,6 @@ import { getSpotBySlug } from '@/lib/spots-service';
 import SpotContactBar from '@/components/SpotContactBar';
 import SpotViewTracker from '@/components/SpotViewTracker';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
-
 const LANGS = [
   { code: 'ko', label: 'KR' },
   { code: 'ja', label: 'JP' },
