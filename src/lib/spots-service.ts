@@ -1,0 +1,182 @@
+import { cacheLife } from 'next/cache';
+import { supabase } from './supabase';
+import { SPOTS_DATA, SpotDetail } from '@/data/spots';
+
+export async function getSpotsByLang(lang: string): Promise<SpotDetail[]> {
+  'use cache';
+  cacheLife('minutes');
+
+  const fallbackSpots = Object.keys(SPOTS_DATA).map(
+    (key) => SPOTS_DATA[key][lang] || SPOTS_DATA[key]['ko']
+  );
+
+  if (!supabase) {
+    return fallbackSpots;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('spots')
+      .select(`
+        slug,
+        category_key,
+        region_key,
+        image_url,
+        video_url,
+        hours,
+        sort_order,
+        spot_translations (
+          lang,
+          category_name,
+          region_name,
+          name,
+          title,
+          description,
+          location,
+          subway,
+          price_guide,
+          payment_method,
+          notice,
+          contact_label,
+          contact_link,
+          keywords,
+          features,
+          room_types
+        )
+      `)
+      .order('sort_order', { ascending: true });
+
+    if (error || !data || data.length === 0) {
+      return fallbackSpots;
+    }
+
+    const mapped = data
+      .map((spot: any) => {
+        const translations: any[] = spot.spot_translations || [];
+        const tr =
+          translations.find((t) => t.lang === lang) ||
+          translations.find((t) => t.lang === 'ko') ||
+          translations[0];
+
+        if (!tr) {
+          return SPOTS_DATA[spot.slug]?.[lang] || SPOTS_DATA[spot.slug]?.['ko'] || null;
+        }
+
+        return {
+          slug: spot.slug,
+          categoryKey: spot.category_key,
+          categoryName: tr.category_name,
+          name: tr.name,
+          regionKey: spot.region_key,
+          regionName: tr.region_name,
+          imageUrl: spot.image_url || undefined,
+          videoUrl: spot.video_url || undefined,
+          title: tr.title,
+          desc: tr.description,
+          keywords: tr.keywords || [],
+          features: tr.features || [],
+          location: tr.location,
+          subway: tr.subway,
+          hours: spot.hours,
+          price_guide: tr.price_guide,
+          room_types: tr.room_types || [],
+          payment_method: tr.payment_method,
+          notice: tr.notice || '',
+          contact_label: tr.contact_label,
+          contact_link: tr.contact_link,
+        } as SpotDetail;
+      })
+      .filter((item): item is SpotDetail => item !== null);
+
+    return mapped.length > 0 ? mapped : fallbackSpots;
+  } catch {
+    return fallbackSpots;
+  }
+}
+
+export async function getSpotBySlug(
+  slug: string,
+  lang: string
+): Promise<SpotDetail | null> {
+  'use cache';
+  cacheLife('minutes');
+
+  const fallback = SPOTS_DATA[slug]?.[lang] || SPOTS_DATA[slug]?.['ko'] || null;
+
+  if (!supabase) {
+    return fallback;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('spots')
+      .select(`
+        slug,
+        category_key,
+        region_key,
+        image_url,
+        video_url,
+        hours,
+        spot_translations (
+          lang,
+          category_name,
+          region_name,
+          name,
+          title,
+          description,
+          location,
+          subway,
+          price_guide,
+          payment_method,
+          notice,
+          contact_label,
+          contact_link,
+          keywords,
+          features,
+          room_types
+        )
+      `)
+      .eq('slug', slug)
+      .maybeSingle();
+
+    if (error || !data) {
+      return fallback;
+    }
+
+    const translations: any[] = (data as any).spot_translations || [];
+    const tr =
+      translations.find((t) => t.lang === lang) ||
+      translations.find((t) => t.lang === 'ko') ||
+      translations[0];
+
+    if (!tr) {
+      return fallback;
+    }
+
+    return {
+      slug: (data as any).slug,
+      categoryKey: (data as any).category_key,
+      categoryName: tr.category_name,
+      name: tr.name,
+      regionKey: (data as any).region_key,
+      regionName: tr.region_name,
+      imageUrl: (data as any).image_url || undefined,
+      videoUrl: (data as any).video_url || undefined,
+      title: tr.title,
+      desc: tr.description,
+      keywords: tr.keywords || [],
+      features: tr.features || [],
+      location: tr.location,
+      subway: tr.subway,
+      hours: (data as any).hours,
+      price_guide: tr.price_guide,
+      room_types: tr.room_types || [],
+      payment_method: tr.payment_method,
+      notice: tr.notice || '',
+      contact_label: tr.contact_label,
+      contact_link: tr.contact_link,
+    };
+  } catch {
+    return fallback;
+  }
+}
