@@ -279,10 +279,49 @@ export default function AdminPage() {
         finalImageUrl = await uploadSpotImage(imageFile);
       }
 
-      const parsedFeatures = featuresText.split('\n').map((s) => s.trim()).filter(Boolean);
+const parsedFeatures = featuresText.split('\n').map((s) => s.trim()).filter(Boolean);
       const parsedNotices = noticeText.split('\n').map((s) => s.trim()).filter(Boolean);
 
+      // 1. 공통 한국어 기본 데이터 (번역 API 입력값)
+      const baseKoData = {
+        name: nameKo,
+        category_name: categoryInput,
+        region_name: regionInput,
+        title: `${nameKo} - K-SPOT 예약 안내`,
+        description: `${nameKo} ${categoryInput} 상세 안내 및 가격 정보입니다.`,
+        location,
+        subway,
+        payment_method: '현금 / 카드 / 계좌이체',
+        price_guide: industryType === 'karaoke' ? `${earlyPrice} ~ ${regularPrice}` : (tableRows[0]?.price || '문의'),
+        early_price: industryType === 'karaoke' ? earlyPrice : null,
+        early_desc: industryType === 'karaoke' ? earlyDesc : null,
+        regular_price: industryType === 'karaoke' ? regularPrice : null,
+        regular_desc: industryType === 'karaoke' ? regularDesc : null,
+        features: parsedFeatures,
+        notices: parsedNotices,
+      };
+
+      // 2. 다국어 자동 번역 호출 (4개 언어: ja, zh-cn, zh-tw, en)
+      let autoTranslations: Record<string, any> = {};
+      try {
+        const res = await fetch('/api/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(baseKoData),
+        });
+
+        if (res.ok) {
+          const transJson = await res.json();
+          autoTranslations = transJson?.translations || {};
+        } else {
+          console.error('번역 API 응답 실패:', await res.text());
+        }
+      } catch (trErr) {
+        console.error('번역 API 통신 에러:', trErr);
+      }
+
       if (editingSpotId) {
+        // [기존 매장 수정: UPDATE]
         const { error: updateSpotErr } = await supabase
           .from('spots')
           .update({
@@ -302,59 +341,35 @@ export default function AdminPage() {
 
         if (updateSpotErr) throw updateSpotErr;
 
-        const baseKoRow = {
-          name: nameKo,
-          category_name: categoryInput,
-          region_name: regionInput,
-          title: `${nameKo} - K-SPOT 예약 안내`,
-          description: `${nameKo} ${categoryInput} 상세 안내 및 가격 정보입니다.`,
-          location,
-          subway,
-          payment_method: '현금 / 카드 / 계좌이체',
-          price_guide: industryType === 'karaoke' ? `${earlyPrice} ~ ${regularPrice}` : (tableRows[0]?.price || '문의'),
-          early_price: industryType === 'karaoke' ? earlyPrice : null,
-          early_desc: industryType === 'karaoke' ? earlyDesc : null,
-          regular_price: industryType === 'karaoke' ? regularPrice : null,
-          regular_desc: industryType === 'karaoke' ? regularDesc : null,
-          table_rows: industryType === 'karaoke' ? [] : tableRows,
-          features: parsedFeatures,
-          notices: parsedNotices,
-        };
+        // 한국어 원본 + 번역된 외국어 4개 모두 upsert(있으면 갱신, 없으면 추가)
+        const updateRows = [
+          {
+            spot_id: editingSpotId,
+            lang: 'ko',
+            ...baseKoData,
+            table_rows: industryType === 'karaoke' ? [] : tableRows,
+          },
+          ...Object.keys(autoTranslations).map((langKey) => {
+            const item = autoTranslations[langKey];
+            const cleanLang = (item.lang || langKey).toLowerCase(); // zh-cn, zh-tw 소문자 보장
+            return {
+              spot_id: editingSpotId,
+              lang: cleanLang,
+              ...item,
+              table_rows: item.table_rows || (industryType === 'karaoke' ? [] : tableRows),
+            };
+          }),
+        ];
 
-        const { error: trKoUpdateErr } = await supabase
+        const { error: upsertErr } = await supabase
           .from('spot_translations')
-          .update(baseKoRow)
-          .eq('spot_id', editingSpotId)
-          .eq('lang', 'ko');
+          .upsert(updateRows, { onConflict: 'spot_id,lang' });
 
-        if (trKoUpdateErr) throw trKoUpdateErr;
+        if (upsertErr) throw upsertErr;
 
-        try {
-          const res = await fetch('/api/translate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(baseKoRow),
-          });
-          if (res.ok) {
-            const data = await res.json();
-            const autoMap = data?.translations || {};
-            for (const langKey of Object.keys(autoMap)) {
-              await supabase
-                .from('spot_translations')
-                .update({
-                  ...autoMap[langKey],
-                  table_rows: autoMap[langKey].table_rows || baseKoRow.table_rows,
-                })
-                .eq('spot_id', editingSpotId)
-                .eq('lang', langKey);
-            }
-          }
-        } catch (trErr) {
-          console.warn('다국어 업데이트 번역 건너뜀:', trErr);
-        }
-
-        alert(`[${nameKo}] 매장 정보가 성공적으로 수정되었습니다!`);
+        alert(`[${nameKo}] 매장 정보와 5개 언어 번역이 성공적으로 수정되었습니다!`);
       } else {
+        // [신규 매장 등록: INSERT]
         const { data: spotData, error: spotError } = await supabase
           .from('spots')
           .insert({
@@ -375,53 +390,35 @@ export default function AdminPage() {
 
         if (spotError) throw spotError;
 
+        // 한국어 원본 행
         const baseKoRow = {
           spot_id: spotData.id,
           lang: 'ko',
-          name: nameKo,
-          category_name: categoryInput,
-          region_name: regionInput,
-          title: `${nameKo} - K-SPOT 예약 안내`,
-          description: `${nameKo} ${categoryInput} 상세 안내 및 가격 정보입니다.`,
-          location,
-          subway,
-          payment_method: '현금 / 카드 / 계좌이체',
-          price_guide: industryType === 'karaoke' ? `${earlyPrice} ~ ${regularPrice}` : (tableRows[0]?.price || '문의'),
-          early_price: industryType === 'karaoke' ? earlyPrice : null,
-          early_desc: industryType === 'karaoke' ? earlyDesc : null,
-          regular_price: industryType === 'karaoke' ? regularPrice : null,
-          regular_desc: industryType === 'karaoke' ? regularDesc : null,
+          ...baseKoData,
           table_rows: industryType === 'karaoke' ? [] : tableRows,
-          features: parsedFeatures,
-          notices: parsedNotices,
         };
 
-        let translationRows = [baseKoRow];
+        // 외국어 번역 행들 (소문자 lang 코드 매핑)
+        const extraRows = Object.keys(autoTranslations).map((langKey) => {
+          const item = autoTranslations[langKey];
+          const cleanLang = (item.lang || langKey).toLowerCase();
+          return {
+            spot_id: spotData.id,
+            lang: cleanLang,
+            ...item,
+            table_rows: item.table_rows || baseKoRow.table_rows,
+          };
+        });
 
-        try {
-          const res = await fetch('/api/translate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(baseKoRow),
-          });
-          if (res.ok) {
-            const data = await res.json();
-            const autoMap = data?.translations || {};
-            const extraRows = Object.values(autoMap).map((item: any) => ({
-              ...item,
-              spot_id: spotData.id,
-              table_rows: item.table_rows || baseKoRow.table_rows,
-            }));
-            translationRows = [baseKoRow, ...extraRows];
-          }
-        } catch (trErr) {
-          console.warn('번역 API 건너뜀:', trErr);
-        }
+        const translationRows = [baseKoRow, ...extraRows];
 
-        const { error: trError } = await supabase.from('spot_translations').insert(translationRows);
+        const { error: trError } = await supabase
+          .from('spot_translations')
+          .upsert(translationRows, { onConflict: 'spot_id,lang' });
+
         if (trError) throw trError;
 
-        alert(`[${nameKo}] 매장이 정상 등록되었습니다!`);
+        alert(`[${nameKo}] 매장과 5개 언어 번역이 정상 등록되었습니다!`);
       }
 
       resetForm();
