@@ -595,43 +595,23 @@ async function SpotDetailContent({
   </div>
 )}
 
-{/* 2. 가격 요약 배너 */}
+{/* 2. 핵심 가격/이용 안내 배너 */}
         <div
           style={{
-            background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
+            background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(15, 23, 42, 0.6) 100%)',
             border: '1px solid #38bdf8',
             borderRadius: '14px',
-            padding: '20px',
-            marginBottom: '28px',
+            padding: '16px 20px',
+            marginBottom: '24px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
           }}
         >
-          <div style={{ fontSize: '13px', color: '#94a3b8', marginBottom: '4px' }}>{copy.priceSummaryLabel}</div>
-          <div style={{ fontSize: '26px', fontWeight: 'bold', color: '#38bdf8', marginBottom: hasTableRows ? '4px' : '14px' }}>
-            {spot.price_guide || copy.priceRange}
+          <span style={{ fontSize: '22px' }}>✨</span>
+          <div style={{ fontSize: '15px', fontWeight: 'bold', color: '#38bdf8', lineHeight: '1.4' }}>
+            {spot.price_guide || '추가금 제로! 아래 상세 요금표를 확인해 주세요.'}
           </div>
-
-          {!hasTableRows && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <div style={{ background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155' }}>
-                <div style={{ fontSize: '12px', color: '#38bdf8', fontWeight: 'bold' }}>{copy.earlySlotTitle}</div>
-                <div style={{ fontSize: '16px', fontWeight: 'bold', marginTop: '2px' }}>
-                  {spotAny.early_price || copy.earlySlotPrice}
-                </div>
-                <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-                  {spotAny.early_desc || copy.earlySlotDesc}
-                </div>
-              </div>
-              <div style={{ background: '#0f172a', padding: '12px', borderRadius: '8px', border: '1px solid #334155' }}>
-                <div style={{ fontSize: '12px', color: '#e2e8f0', fontWeight: 'bold' }}>{copy.allTimeTitle}</div>
-                <div style={{ fontSize: '16px', fontWeight: 'bold', marginTop: '2px' }}>
-                  {spotAny.regular_price || copy.allTimePrice}
-                </div>
-                <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-                  {spotAny.regular_desc || copy.allTimeDesc}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
 {/* 3. 맞춤 요금표 (클럽 / 마사지 / 기타) 또는 가라오케 기본 요금표 */}
@@ -700,7 +680,7 @@ async function SpotDetailContent({
             </div>
           </div>
         )}
-        
+
         {/* 4. 이용 절차 */}
         <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>{copy.stepsHeading}</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '28px' }}>
@@ -715,13 +695,44 @@ async function SpotDetailContent({
           ))}
         </div>
 
-        {/* 5. 이용 전 체크할 강점 */}
+{/* 5. 이용 전 체크할 강점 */}
         <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>{copy.featuresHeading}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '28px' }}>
           {displayFeatures.map((feat, idx) => (
-            <div key={idx} style={{ background: '#1e293b', padding: '16px', borderRadius: '12px', border: '1px solid #334155' }}>
-              <div style={{ fontWeight: 'bold', fontSize: '14px', marginBottom: '6px' }}>{feat.title}</div>
-              <div style={{ fontSize: '12px', color: '#94a3b8', lineHeight: '1.5' }}>{feat.desc}</div>
+            <div
+              key={idx}
+              style={{
+                background: '#1e293b',
+                padding: '16px',
+                borderRadius: '12px',
+                border: '1px solid #334155',
+              }}
+            >
+              <div
+                style={{
+                  fontWeight: 'bold',
+                  fontSize: '14px',
+                  lineHeight: '1.5',
+                  color: '#f8fafc',
+                  marginBottom: feat.desc ? '6px' : '0',
+                  whiteSpace: 'pre-line',
+                }}
+              >
+                {feat.title}
+              </div>
+              {feat.desc && (
+                <div
+                  style={{
+                    fontWeight: 'bold',
+                    fontSize: '14px',
+                    lineHeight: '1.5',
+                    color: '#f8fafc',
+                    whiteSpace: 'pre-line',
+                  }}
+                >
+                  {feat.desc}
+                </div>
+              )}
             </div>
           ))}
         </div>

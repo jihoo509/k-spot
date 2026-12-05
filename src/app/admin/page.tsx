@@ -34,6 +34,7 @@ interface SpotListItem {
     description?: string;
     location?: string;
     subway?: string;
+    price_guide?: string;
     early_price?: string;
     early_desc?: string;
     regular_price?: string;
@@ -43,6 +44,13 @@ interface SpotListItem {
     notices?: string[];
   };
 }
+
+const getDefaultBannerByIndustry = (type: 'karaoke' | 'club' | 'massage' | 'custom') => {
+  if (type === 'karaoke') return '추가금 없는 정찰제 주대! 아래 요금표를 확인해 주세요.';
+  if (type === 'club') return '바틀 및 테이블 예약 안내! 아래 상세 구성표를 확인해 주세요.';
+  if (type === 'massage') return '관리사 팁·추가금 일체 없음! 아래 코스별 요금표를 확인해 주세요.';
+  return '투명한 정찰제 운영! 아래 가격표를 확인해 주세요.';
+};
 
 export default function AdminPage() {
   const [stats, setStats] = useState<StatsSummary[]>([]);
@@ -63,6 +71,7 @@ export default function AdminPage() {
   const [hours, setHours] = useState('365일 24시간 연중무휴');
   const [location, setLocation] = useState('');
   const [subway, setSubway] = useState('선릉역 1번 출구 도보 5분');
+  const [priceBannerText, setPriceBannerText] = useState(getDefaultBannerByIndustry('karaoke'));
 
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState('');
@@ -89,6 +98,8 @@ export default function AdminPage() {
 
   const handleIndustryChange = (type: 'karaoke' | 'club' | 'massage' | 'custom') => {
     setIndustryType(type);
+    setPriceBannerText(getDefaultBannerByIndustry(type));
+
     if (type === 'karaoke') {
       setCategoryInput('가라오케 · KTV');
     } else if (type === 'club') {
@@ -200,6 +211,7 @@ export default function AdminPage() {
     ) {
       setIndustryType('karaoke');
       setCategoryInput('가라오케 · KTV');
+      setPriceBannerText(item.translation?.price_guide || getDefaultBannerByIndustry('karaoke'));
       setEarlyPrice(item.translation?.early_price || '270,000원');
       setEarlyDesc(item.translation?.early_desc || '주대 10만 + TC 12만 + 룸비 5만');
       setRegularPrice(item.translation?.regular_price || '300,000원');
@@ -207,6 +219,7 @@ export default function AdminPage() {
     } else if (catKey === 'club' || catKey.includes('클럽') || catKey.includes('라운지')) {
       setIndustryType('club');
       setCategoryInput('클럽 · 라운지');
+      setPriceBannerText(item.translation?.price_guide || getDefaultBannerByIndustry('club'));
       if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
         setTableRows(item.translation.table_rows);
       } else {
@@ -220,6 +233,7 @@ export default function AdminPage() {
     } else if (catKey === 'massage' || catKey.includes('마사지') || catKey.includes('스파')) {
       setIndustryType('massage');
       setCategoryInput('마사지 · 스파');
+      setPriceBannerText(item.translation?.price_guide || getDefaultBannerByIndustry('massage'));
       if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
         setTableRows(item.translation.table_rows);
       } else {
@@ -232,6 +246,7 @@ export default function AdminPage() {
     } else {
       setIndustryType('custom');
       setCategoryInput(item.category_key || '기타 업종');
+      setPriceBannerText(item.translation?.price_guide || getDefaultBannerByIndustry('custom'));
       if (item.translation?.table_rows && item.translation.table_rows.length > 0) {
         setTableRows(item.translation.table_rows);
       }
@@ -272,7 +287,9 @@ export default function AdminPage() {
 
   const handleDeleteClick = async (spotId: string, spotName: string) => {
     if (!supabase) return;
-    const confirmDelete = window.confirm(`[${spotName}] 매장을 완전히 삭제하시겠습니까?\n관련 번역 및 통계 데이터가 모두 삭제됩니다.`);
+    const confirmDelete = window.confirm(
+      `[${spotName}] 매장을 완전히 삭제하시겠습니까?\n관련 번역 및 통계 데이터가 모두 삭제됩니다.`
+    );
     if (!confirmDelete) return;
 
     try {
@@ -293,6 +310,7 @@ export default function AdminPage() {
     setEditingSpotId(null);
     setSlug('');
     setNameKo('');
+    setPriceBannerText(getDefaultBannerByIndustry(industryType));
     setImageFile(null);
     setImageUrl('');
     setVideoUrl('');
@@ -313,11 +331,10 @@ export default function AdminPage() {
         finalImageUrl = await uploadSpotImage(imageFile);
       }
 
-const parsedFeatures = featuresText.split('\n').map((s) => s.trim()).filter(Boolean);
+      const parsedFeatures = featuresText.split('\n').map((s) => s.trim()).filter(Boolean);
       const parsedNotices = noticeText.split('\n').map((s) => s.trim()).filter(Boolean);
 
-      // 1. 한국어 입력을 영문 시스템 키로 변환 (보스턴과 동일 규격)
-const getCategoryKey = (cat: string) => {
+      const getCategoryKey = (cat: string) => {
         if (industryType === 'karaoke') return 'ktv';
         if (industryType === 'club') return 'club';
         if (industryType === 'massage') return 'massage';
@@ -337,7 +354,6 @@ const getCategoryKey = (cat: string) => {
       const finalCategoryKey = getCategoryKey(categoryInput);
       const finalRegionKey = getRegionKey(regionInput);
 
-// 2. 번역 API로 넘길 기준 데이터
       const baseKoData = {
         name: nameKo,
         category_name: categoryInput,
@@ -347,17 +363,16 @@ const getCategoryKey = (cat: string) => {
         location,
         subway,
         payment_method: '현금 / 카드 / 계좌이체',
-        price_guide: industryType === 'karaoke' ? `${earlyPrice} ~ ${regularPrice}` : (tableRows[0]?.price || '문의'),
+        price_guide: priceBannerText.trim() || getDefaultBannerByIndustry(industryType),
         early_price: industryType === 'karaoke' ? earlyPrice : null,
         early_desc: industryType === 'karaoke' ? earlyDesc : null,
         regular_price: industryType === 'karaoke' ? regularPrice : null,
         regular_desc: industryType === 'karaoke' ? regularDesc : null,
-        table_rows: industryType === 'karaoke' ? [] : tableRows, // 👈 추가
+        table_rows: industryType === 'karaoke' ? [] : tableRows,
         features: parsedFeatures,
         notices: parsedNotices,
       };
 
-      // 3. 다국어 자동 번역 호출
       let autoTranslations: Record<string, any> = {};
       try {
         const res = await fetch('/api/translate', {
@@ -379,7 +394,6 @@ const getCategoryKey = (cat: string) => {
         alert('번역 API와 통신할 수 없습니다.');
       }
 
-      // 4. spots 마스터 테이블 저장 (영문 키 반영)
       const spotPayload = {
         slug,
         category_key: finalCategoryKey,
@@ -414,7 +428,6 @@ const getCategoryKey = (cat: string) => {
         targetSpotId = newSpot.id;
       }
 
-      // 5. 5개 언어 번역 행 조합
       const baseKoRow = {
         spot_id: targetSpotId,
         lang: 'ko',
@@ -422,7 +435,7 @@ const getCategoryKey = (cat: string) => {
         table_rows: industryType === 'karaoke' ? [] : tableRows,
       };
 
-const extraRows = Object.keys(autoTranslations).map((langKey) => {
+      const extraRows = Object.keys(autoTranslations).map((langKey) => {
         const item = autoTranslations[langKey];
         const cleanLang = (item.lang || langKey).toLowerCase();
         return {
@@ -430,13 +443,12 @@ const extraRows = Object.keys(autoTranslations).map((langKey) => {
           lang: cleanLang,
           ...item,
           table_rows: item.table_rows || (industryType === 'karaoke' ? [] : tableRows),
-          notice: item.notices?.[0] || item.notice || null, // 👈 언어별 번역된 첫 공지 반영
+          notice: item.notices?.[0] || item.notice || null,
         };
       });
 
       const allRows = [baseKoRow, ...extraRows];
 
-      // 6. 이전 번역 삭제 후 재등록
       await supabase.from('spot_translations').delete().eq('spot_id', targetSpotId);
       const { error: trInsertErr } = await supabase.from('spot_translations').insert(allRows);
 
@@ -707,6 +719,27 @@ const extraRows = Object.keys(autoTranslations).map((langKey) => {
             <div style={{ background: '#0f172a', padding: '16px', borderRadius: '10px', border: '1px solid #38bdf8' }}>
               <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '12px' }}>
                 💰 {categoryInput} 맞춤 요금 및 구성표 입력
+              </div>
+
+              <div style={{ marginBottom: '14px' }}>
+                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>
+                  💡 상단 가격 안내 / 강조 멘트 (한 줄, 다국어 자동 번역)
+                </label>
+                <input
+                  type="text"
+                  value={priceBannerText}
+                  onChange={(e) => setPriceBannerText(e.target.value)}
+                  placeholder="예: 추가금 제로! 아래 요금표를 확인해 주세요."
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    borderRadius: '6px',
+                    background: '#1e293b',
+                    border: '1px solid #334155',
+                    color: '#f8fafc',
+                    fontSize: '13px',
+                  }}
+                />
               </div>
 
               {industryType === 'karaoke' && (
