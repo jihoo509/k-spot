@@ -602,23 +602,24 @@ const officialPhone = masterPhone;
           </div>
         )}
 
-        {/* 상단 뱃지 & 매장 소개 */}
+{/* 상단 뱃지 & 매장 소개 */}
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
           <span style={{ fontSize: '12px', color: '#10b981', fontWeight: 'bold' }}>
             {spot.subway ? `● ${spot.subway}` : copy.accessBadge}
           </span>
           <span style={{ color: '#475569' }}>|</span>
-{/* 수정 코드 */}
-<span style={{ fontSize: '12px', color: '#94a3b8' }}>
-  {copy.hoursBadge || spot.hours}
-</span>
+          
+          <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+            {copy.hoursBadge || spot.hours}
+          </span>
         </div>
 
         <h1 style={{ fontSize: '28px', fontWeight: '800', marginBottom: '12px' }}>
           {spot.name}
         </h1>
 
-        <p style={{ fontSize: '15px', color: '#94a3b8', lineHeight: '1.6', marginBottom: '24px' }}>
+        {/* whiteSpace: 'pre-line' 추가하여 매장 소개 줄바꿈 지원 */}
+        <p style={{ fontSize: '15px', color: '#94a3b8', lineHeight: '1.6', marginBottom: '24px', whiteSpace: 'pre-line' }}>
           {spot.desc}
         </p>
 
@@ -672,12 +673,20 @@ const officialPhone = masterPhone;
             padding: '16px 20px',
             marginBottom: '24px',
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'flex-start', // 줄바꿈 시 아이콘이 첫 줄 높이에 맞게 정렬
             gap: '12px',
           }}
         >
-          <span style={{ fontSize: '22px' }}>✨</span>
-          <div style={{ fontSize: '15px', fontWeight: 'bold', color: '#38bdf8', lineHeight: '1.4' }}>
+          <span style={{ fontSize: '22px', lineHeight: '1.4' }}>✨</span>
+          <div
+            style={{
+              fontSize: '15px',
+              fontWeight: 'bold',
+              color: '#38bdf8',
+              lineHeight: '1.6',
+              whiteSpace: 'pre-line', // 엔터 줄바꿈 반영
+            }}
+          >
             {spot.price_guide || '추가금 제로! 아래 상세 요금표를 확인해 주세요.'}
           </div>
         </div>

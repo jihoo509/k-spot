@@ -745,7 +745,7 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* 모든 업종 통일 맞춤 요금표 입력창 */}
+{/* 모든 업종 통일 맞춤 요금표 입력창 */}
             <div style={{ background: '#0f172a', padding: '16px', borderRadius: '10px', border: '1px solid #38bdf8' }}>
               <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '12px' }}>
                 💰 {categoryInput} 요금 및 구성표 입력
@@ -753,10 +753,10 @@ export default function AdminPage() {
 
               <div style={{ marginBottom: '14px' }}>
                 <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>
-                  💡 상단 가격 안내 / 강조 멘트 (한 줄, 다국어 자동 번역)
+                  💡 상단 가격 안내 / 강조 멘트 (줄바꿈 가능, 다국어 자동 번역)
                 </label>
-                <input
-                  type="text"
+                <textarea
+                  rows={3}
                   value={priceBannerText}
                   onChange={(e) => setPriceBannerText(e.target.value)}
                   placeholder="예: 추가금 없는 정찰제 주대! 아래 요금표를 확인해 주세요."
@@ -768,10 +768,13 @@ export default function AdminPage() {
                     border: '1px solid #334155',
                     color: '#f8fafc',
                     fontSize: '13px',
+                    lineHeight: '1.5',
+                    resize: 'vertical',
+                    fontFamily: 'inherit',
                   }}
                 />
               </div>
-
+              
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                   <span style={{ fontSize: '12px', color: '#94a3b8' }}>
