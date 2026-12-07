@@ -380,6 +380,8 @@ export function generateStaticParams() {
   return params;
 }
 
+const BASE_URL = 'https://knights-korea.com';
+
 export async function generateMetadata({
   params,
 }: {
@@ -390,9 +392,34 @@ export async function generateMetadata({
 
   if (!spot) return {};
 
+const spotAny = spot as any;
+  const title = spot.title || `${spot.name} | Knights Korea`;
+  const description = spot.desc || spotAny.description || '';
+  const imageUrl = spotAny.imageUrl || spotAny.image_url;
+
   return {
-    title: spot.title,
-    description: spot.desc,
+    title,
+    description,
+    alternates: {
+      canonical: `${BASE_URL}/${lang}/spots/${slug}`,
+      languages: {
+        'ko': `${BASE_URL}/ko/spots/${slug}`,
+        'ja': `${BASE_URL}/ja/spots/${slug}`,
+        'zh-TW': `${BASE_URL}/zh-tw/spots/${slug}`,
+        'zh-CN': `${BASE_URL}/zh-cn/spots/${slug}`,
+        'en': `${BASE_URL}/en/spots/${slug}`,
+        'x-default': `${BASE_URL}/en/spots/${slug}`,
+      },
+    },
+    openGraph: {
+      title,
+      description,
+      url: `${BASE_URL}/${lang}/spots/${slug}`,
+      siteName: 'Knights Korea',
+      locale: lang,
+      type: 'article',
+      images: imageUrl ? [{ url: imageUrl }] : undefined,
+    },
   };
 }
 
