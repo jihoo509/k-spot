@@ -81,7 +81,6 @@ const DETAIL_I18N: Record<
     colRegular: string;
     rows: { guests: string; early: string; regular: string }[];
     tableNote: string;
-    // 👇 맞춤 요금표용 다국어 필드 추가
     customTableHeading: string;
     colCustomCat: string;
     colCustomDetail: string;
@@ -392,7 +391,7 @@ export async function generateMetadata({
 
   if (!spot) return {};
 
-const spotAny = spot as any;
+  const spotAny = spot as any;
   const title = spot.title || `${spot.name} | Knights Korea`;
   const description = spot.desc || spotAny.description || '';
   const imageUrl = spotAny.imageUrl || spotAny.image_url;
@@ -403,11 +402,11 @@ const spotAny = spot as any;
     alternates: {
       canonical: `${BASE_URL}/${lang}/spots/${slug}`,
       languages: {
-        'ko': `${BASE_URL}/ko/spots/${slug}`,
-        'ja': `${BASE_URL}/ja/spots/${slug}`,
+        ko: `${BASE_URL}/ko/spots/${slug}`,
+        ja: `${BASE_URL}/ja/spots/${slug}`,
         'zh-TW': `${BASE_URL}/zh-tw/spots/${slug}`,
         'zh-CN': `${BASE_URL}/zh-cn/spots/${slug}`,
-        'en': `${BASE_URL}/en/spots/${slug}`,
+        en: `${BASE_URL}/en/spots/${slug}`,
         'x-default': `${BASE_URL}/en/spots/${slug}`,
       },
     },
@@ -442,9 +441,9 @@ async function SpotDetailContent({
     ? spotAny.table_rows
     : [];
   const hasTableRows = tableRows.length > 0;
-  const youtubeInfo = getYoutubeEmbedInfo((spot as any).videoUrl || (spot as any).video_url);
+  const youtubeInfo = getYoutubeEmbedInfo(spotAny.videoUrl || spotAny.video_url);
 
-const masterPhone =
+  const masterPhone =
     spotAny.phone ||
     spotAny.spots?.phone ||
     spotAny.spot?.phone ||
@@ -452,13 +451,13 @@ const masterPhone =
     spotAny.phone_number ||
     '';
 
-const officialPhone = masterPhone;
+  const officialPhone = masterPhone;
   const telHref = officialPhone ? `tel:${officialPhone.replace(/[^0-9+]/g, '')}` : '#';
 
-const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 0;
+  const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 0;
 
   const displayFeatures = isCustomFeatures
-    ? spot.features!.map((raw, idx) => {
+    ? spot.features!.map((raw) => {
         const sepMatch = raw.match(/^([^:|\-–—]+)[:|\-–—]\s*(.+)$/);
         if (sepMatch) {
           return {
@@ -472,6 +471,25 @@ const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 
         };
       })
     : copy.features;
+
+  const rawNotices =
+    spotAny.notices ??
+    spotAny.cautions ??
+    spotAny.precautions ??
+    spotAny.dress_code ??
+    spotAny.dressCode ??
+    null;
+
+  const parsedNotices: string[] = Array.isArray(rawNotices)
+    ? rawNotices.map((v: any) => String(v).trim()).filter(Boolean)
+    : typeof rawNotices === 'string' && rawNotices.trim()
+    ? rawNotices
+        .split(/\r?\n/)
+        .map((v) => v.trim())
+        .filter(Boolean)
+    : [];
+
+  const displayNotices = parsedNotices.length > 0 ? parsedNotices : copy.notices;
 
   const kakaoValue =
     spotAny.kakao_id || spotAny.kakaoId || spotAny.spots?.kakao_id || '';
@@ -491,10 +509,8 @@ const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 
     spotAny.spots?.whatsapp ||
     '';
 
-// 화면에 보여주는 주소 텍스트는 기존 번역 값 유지
   const mapAddressText = spot.location || copy.mapDesc;
 
-  // 구글 지도 검색은 항상 한국어 기준 주소 또는 한국어 매장명+서울로 고정
   const rawKoLocation =
     spotAny.ko_location ||
     spotAny.koLocation ||
@@ -507,7 +523,6 @@ const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 
 
   const koSpotName = spotAny.ko_name || spotAny.koName || spotAny.spots?.name || spot.name;
 
-  // 주소가 있으면 한국어 주소로, 없으면 한국어 매장명 + 서울로 검색
   const mapSearchQuery = encodeURIComponent(
     cleanedKoLocation || `${koSpotName} 서울`
   );
@@ -602,13 +617,12 @@ const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 
           </div>
         )}
 
-{/* 상단 뱃지 & 매장 소개 */}
+        {/* 상단 뱃지 & 매장 소개 */}
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
           <span style={{ fontSize: '12px', color: '#10b981', fontWeight: 'bold' }}>
             {spot.subway ? `● ${spot.subway}` : copy.accessBadge}
           </span>
           <span style={{ color: '#475569' }}>|</span>
-          
           <span style={{ fontSize: '12px', color: '#94a3b8' }}>
             {copy.hoursBadge || spot.hours}
           </span>
@@ -618,53 +632,52 @@ const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 
           {spot.name}
         </h1>
 
-        {/* whiteSpace: 'pre-line' 추가하여 매장 소개 줄바꿈 지원 */}
         <p style={{ fontSize: '15px', color: '#94a3b8', lineHeight: '1.6', marginBottom: '24px', whiteSpace: 'pre-line' }}>
           {spot.desc}
         </p>
 
-{/* 홍보 영상 영역 (쇼츠는 세로 9:16, 일반 영상은 가로 16:9 자동 적용) */}
-{youtubeInfo && (
-  <div
-    style={{
-      background: '#1e293b',
-      border: '1px solid #38bdf8',
-      borderRadius: '14px',
-      padding: '16px',
-      marginBottom: '28px',
-    }}
-  >
-<div style={{ fontSize: '13px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '12px' }}>
-      {copy.videoHeading}
-    </div>
-    <div
-      style={{
-        width: '100%',
-        maxWidth: youtubeInfo.isShort ? '420px' : '100%',
-        margin: '0 auto',
-        borderRadius: '12px',
-        overflow: 'hidden',
-        background: '#000',
-        border: '1px solid #334155',
-      }}
-    >
-      <iframe
-        src={youtubeInfo.embedUrl}
-        title={`${spot.name} Promo Video`}
-        allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-        allowFullScreen
-        style={{
-          width: '100%',
-          aspectRatio: youtubeInfo.isShort ? '9 / 16' : '16 / 9',
-          border: 0,
-          display: 'block',
-        }}
-      />
-    </div>
-  </div>
-)}
+        {/* 홍보 영상 영역 (쇼츠는 세로 9:16, 일반 영상은 가로 16:9 자동 적용) */}
+        {youtubeInfo && (
+          <div
+            style={{
+              background: '#1e293b',
+              border: '1px solid #38bdf8',
+              borderRadius: '14px',
+              padding: '16px',
+              marginBottom: '28px',
+            }}
+          >
+            <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '12px' }}>
+              {copy.videoHeading}
+            </div>
+            <div
+              style={{
+                width: '100%',
+                maxWidth: youtubeInfo.isShort ? '420px' : '100%',
+                margin: '0 auto',
+                borderRadius: '12px',
+                overflow: 'hidden',
+                background: '#000',
+                border: '1px solid #334155',
+              }}
+            >
+              <iframe
+                src={youtubeInfo.embedUrl}
+                title={`${spot.name} Promo Video`}
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+                style={{
+                  width: '100%',
+                  aspectRatio: youtubeInfo.isShort ? '9 / 16' : '16 / 9',
+                  border: 0,
+                  display: 'block',
+                }}
+              />
+            </div>
+          </div>
+        )}
 
-{/* 2. 핵심 가격/이용 안내 배너 */}
+        {/* 2. 핵심 가격/이용 안내 배너 */}
         <div
           style={{
             background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(15, 23, 42, 0.6) 100%)',
@@ -673,7 +686,7 @@ const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 
             padding: '16px 20px',
             marginBottom: '24px',
             display: 'flex',
-            alignItems: 'flex-start', // 줄바꿈 시 아이콘이 첫 줄 높이에 맞게 정렬
+            alignItems: 'flex-start',
             gap: '12px',
           }}
         >
@@ -684,14 +697,14 @@ const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 
               fontWeight: 'bold',
               color: '#38bdf8',
               lineHeight: '1.6',
-              whiteSpace: 'pre-line', // 엔터 줄바꿈 반영
+              whiteSpace: 'pre-line',
             }}
           >
-            {spot.price_guide || '추가금 제로! 아래 상세 요금표를 확인해 주세요.'}
+            {spotAny.price_guide || '추가금 제로! 아래 상세 요금표를 확인해 주세요.'}
           </div>
         </div>
 
-{/* 3. 맞춤 요금표 (클럽 / 마사지 / 기타) 또는 가라오케 기본 요금표 */}
+        {/* 3. 맞춤 요금표 (클럽 / 마사지 / 기타) 또는 가라오케 기본 요금표 */}
         {hasTableRows ? (
           <div style={{ marginBottom: '28px' }}>
             <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>
@@ -758,7 +771,7 @@ const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 
           </div>
         )}
 
-{/* 4. 이용 절차 */}
+        {/* 4. 이용 절차 */}
         <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>{copy.stepsHeading}</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '28px' }}>
           {copy.steps.map((item, idx) => (
@@ -772,7 +785,7 @@ const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 
           ))}
         </div>
 
-{/* 5. 이용 전 체크할 강점 */}
+        {/* 5. 이용 전 체크할 강점 */}
         <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>{copy.featuresHeading}</h2>
         <div
           style={{
@@ -900,65 +913,20 @@ const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 
           </div>
         </section>
 
-{/* 7. 방문 전 필수 확인사항 */}
-        {(() => {
-          const rawNotices =
-            spotAny.notices ??
-            spotAny.cautions ??
-            spotAny.precautions ??
-            spotAny.dress_code ??
-            spotAny.dressCode ??
-            null;
-
-          const parsedNotices: string[] = Array.isArray(rawNotices)
-            ? rawNotices.map((v: any) => String(v).trim()).filter(Boolean)
-            : typeof rawNotices === 'string' && rawNotices.trim()
-            ? rawNotices
-                .split(/\r?\n/)
-                .map((v) => v.trim())
-                .filter(Boolean)
-            : [];
-
-          const displayNotices = parsedNotices.length > 0 ? parsedNotices : copy.notices;
-
-          return (
-            <div
-              style={{
-                background: 'rgba(239, 68, 68, 0.08)',
-                border: '1px solid rgba(239, 68, 68, 0.25)',
-                borderRadius: '12px',
-                padding: '16px',
-                marginBottom: '28px',
-              }}
-            >
-              <div
-                style={{
-                  fontSize: '13px',
-                  fontWeight: 'bold',
-                  color: '#f87171',
-                  marginBottom: '6px',
-                }}
-              >
-                ⚠️ {copy.noticeHeading}
-              </div>
-              <ul
-                style={{
-                  margin: 0,
-                  paddingLeft: '20px',
-                  fontSize: '12px',
-                  color: '#cbd5e1',
-                  lineHeight: '1.6',
-                }}
-              >
-                {displayNotices.map((n: string, idx: number) => (
-                  <li key={idx} style={{ whiteSpace: 'pre-line' }}>
-                    {n}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })()}
+        {/* 7. 방문 전 필수 확인사항 */}
+        <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '12px', padding: '16px', marginBottom: '28px' }}>
+          <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#f87171', marginBottom: '6px' }}>
+            ⚠️ {copy.noticeHeading}
+          </div>
+          <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: '#cbd5e1', lineHeight: '1.6' }}>
+            {displayNotices.map((n: string, idx: number) => (
+              <li key={idx} style={{ whiteSpace: 'pre-line' }}>
+                {n}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </main>
 
       {/* 하단 2버튼 */}
       <SpotContactBar
