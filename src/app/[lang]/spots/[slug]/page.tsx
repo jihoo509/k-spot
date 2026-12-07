@@ -455,23 +455,23 @@ const masterPhone =
 const officialPhone = masterPhone;
   const telHref = officialPhone ? `tel:${officialPhone.replace(/[^0-9+]/g, '')}` : '#';
 
-  const displayFeatures =
-    spot.features && spot.features.length > 0
-      ? spot.features.slice(0, 4).map((raw, idx) => {
-          const fallback = copy.features[idx] || copy.features[0];
-          const sepMatch = raw.match(/^([^:|\-–—]+)[:|\-–—]\s*(.+)$/);
-          if (sepMatch) {
-            return {
-              title: sepMatch[1].trim(),
-              desc: sepMatch[2].trim(),
-            };
-          }
+const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 0;
+
+  const displayFeatures = isCustomFeatures
+    ? spot.features!.map((raw, idx) => {
+        const sepMatch = raw.match(/^([^:|\-–—]+)[:|\-–—]\s*(.+)$/);
+        if (sepMatch) {
           return {
-            title: fallback.title,
-            desc: raw.trim(),
+            title: sepMatch[1].trim(),
+            desc: sepMatch[2].trim(),
           };
-        })
-      : copy.features;
+        }
+        return {
+          title: '',
+          desc: raw.trim(),
+        };
+      })
+    : copy.features;
 
   const kakaoValue =
     spotAny.kakao_id || spotAny.kakaoId || spotAny.spots?.kakao_id || '';
@@ -772,9 +772,16 @@ const officialPhone = masterPhone;
           ))}
         </div>
 
-        {/* 5. 이용 전 체크할 강점 */}
+{/* 5. 이용 전 체크할 강점 */}
         <h2 style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '14px' }}>{copy.featuresHeading}</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '28px' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: displayFeatures.length === 1 ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+            gap: '12px',
+            marginBottom: '28px',
+          }}
+        >
           {displayFeatures.map((feat, idx) => (
             <div
               key={idx}
@@ -785,25 +792,27 @@ const officialPhone = masterPhone;
                 border: '1px solid #334155',
               }}
             >
-              <div
-                style={{
-                  fontWeight: 'bold',
-                  fontSize: '14px',
-                  lineHeight: '1.5',
-                  color: '#f8fafc',
-                  marginBottom: feat.desc ? '6px' : '0',
-                  whiteSpace: 'pre-line',
-                }}
-              >
-                {feat.title}
-              </div>
-              {feat.desc && (
+              {feat.title && (
                 <div
                   style={{
                     fontWeight: 'bold',
                     fontSize: '14px',
                     lineHeight: '1.5',
-                    color: '#f8fafc',
+                    color: '#38bdf8',
+                    marginBottom: feat.desc ? '6px' : '0',
+                    whiteSpace: 'pre-line',
+                  }}
+                >
+                  {feat.title}
+                </div>
+              )}
+              {feat.desc && (
+                <div
+                  style={{
+                    fontWeight: isCustomFeatures ? '600' : 'normal',
+                    fontSize: '14px',
+                    lineHeight: '1.5',
+                    color: isCustomFeatures ? '#f8fafc' : '#cbd5e1',
                     whiteSpace: 'pre-line',
                   }}
                 >
