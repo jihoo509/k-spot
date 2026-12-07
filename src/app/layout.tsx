@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: "K-SPOT | Korea Nightlife & Spot Reservation",
   description: "Find and reserve top nightlife spots, clubs, and lounges in Seoul, Korea.",
   verification: {
-    google: "oj6CmbVyBZY09xATFYBkkfakJ6fyOBxPRyK8K2yE6Iw",
+    google: "oj6CmbVyBZYo9xATFYBkkfakJ6fyOBxpRYK8K2yE6Iw",
   },
 };
 
