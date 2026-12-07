@@ -900,19 +900,65 @@ const isCustomFeatures = Array.isArray(spot.features) && spot.features.length > 
           </div>
         </section>
 
-        {/* 7. 방문 전 필수 확인사항 */}
-        <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '12px', padding: '16px', marginBottom: '28px' }}>
-          <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#f87171', marginBottom: '6px' }}>⚠️ {copy.noticeHeading}</div>
-          <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '12px', color: '#cbd5e1', lineHeight: '1.6' }}>
-            {(Array.isArray((spot as any).notices) && (spot as any).notices.length > 0
-              ? (spot as any).notices
-              : copy.notices
-            ).map((n: string, idx: number) => (
-              <li key={idx}>{n}</li>
-            ))}
-          </ul>
-        </div>
-      </main>
+{/* 7. 방문 전 필수 확인사항 */}
+        {(() => {
+          const rawNotices =
+            spotAny.notices ??
+            spotAny.cautions ??
+            spotAny.precautions ??
+            spotAny.dress_code ??
+            spotAny.dressCode ??
+            null;
+
+          const parsedNotices: string[] = Array.isArray(rawNotices)
+            ? rawNotices.map((v: any) => String(v).trim()).filter(Boolean)
+            : typeof rawNotices === 'string' && rawNotices.trim()
+            ? rawNotices
+                .split(/\r?\n/)
+                .map((v) => v.trim())
+                .filter(Boolean)
+            : [];
+
+          const displayNotices = parsedNotices.length > 0 ? parsedNotices : copy.notices;
+
+          return (
+            <div
+              style={{
+                background: 'rgba(239, 68, 68, 0.08)',
+                border: '1px solid rgba(239, 68, 68, 0.25)',
+                borderRadius: '12px',
+                padding: '16px',
+                marginBottom: '28px',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: '13px',
+                  fontWeight: 'bold',
+                  color: '#f87171',
+                  marginBottom: '6px',
+                }}
+              >
+                ⚠️ {copy.noticeHeading}
+              </div>
+              <ul
+                style={{
+                  margin: 0,
+                  paddingLeft: '20px',
+                  fontSize: '12px',
+                  color: '#cbd5e1',
+                  lineHeight: '1.6',
+                }}
+              >
+                {displayNotices.map((n: string, idx: number) => (
+                  <li key={idx} style={{ whiteSpace: 'pre-line' }}>
+                    {n}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })()}
 
       {/* 하단 2버튼 */}
       <SpotContactBar
