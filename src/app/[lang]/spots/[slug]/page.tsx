@@ -95,6 +95,9 @@ const DETAIL_I18N: Record<
     noticeHeading: string;
     videoHeading: string;
     notices: string[];
+    // 👇 SEO 연관 검색어 및 태그 필드 추가
+    seoTagHeading: string;
+    seoKeywords: string[];
   }
 > = {
   ko: {
@@ -150,6 +153,20 @@ const DETAIL_I18N: Record<
       '만 20세 이상만 입장 가능하며 만취 시 입장이 제한될 수 있습니다.',
       '차량 주차 시 발렛 요금 별도 부과됩니다.',
     ],
+    seoTagHeading: '연관 검색 키워드',
+    seoKeywords: [
+      '한국 밤문화',
+      '강남 KTV',
+      '강남 가라오케',
+      '한국 KTV',
+      '한국 가라오케',
+      '강남 밤문화',
+      '선릉 가라오케',
+      '강남 룸싸롱',
+      '강남 정찰제 주대',
+      '강남 하이퍼블릭',
+      '서울 나이트라이프 예약',
+    ],
   },
   ja: {
     back: '← 一覧へ戻る',
@@ -203,6 +220,22 @@ const DETAIL_I18N: Record<
       '実物パスポート（韓国在住の方は身分証・運転免許証）を必ずご持参ください。',
       '満20歳以上のご入場となり、泥酔状態の場合は入店をお断りすることがあります。',
       'お車でお越しの際はバレー料金が別途発生します。',
+    ],
+    seoTagHeading: '関連キーワード (SEO Tags)',
+    seoKeywords: [
+      '韓国 夜遊び',
+      'ソウル 夜遊び',
+      '江南 夜遊び',
+      '江南 KTV',
+      '韓国 KTV',
+      'ソウル KTV',
+      '韓国 カラオケ',
+      '江南 カラオケ',
+      '韓国 ルームサロン',
+      '韓国 夜遊び 料金',
+      '韓国 夜遊び 予約',
+      'ソウル ナイトライフ おすすめ',
+      '韓国 KTV システム',
     ],
   },
   'zh-tw': {
@@ -258,6 +291,22 @@ const DETAIL_I18N: Record<
       '須年滿20歲方可入場，若過度飲酒可能限制入內。',
       '開車前往需另付代客泊車（Valet）費用。',
     ],
+    seoTagHeading: '相關搜尋標籤 (SEO Tags)',
+    seoKeywords: [
+      '韓國 夜生活',
+      '首爾 夜生活',
+      '江南 夜生活',
+      '江南 KTV',
+      '韓國 KTV',
+      '首爾 KTV',
+      '韓國 卡拉OK',
+      '江南 卡拉OK',
+      '韓國 商務KTV',
+      '韓國 KTV 消費',
+      '首爾 夜生活 推薦',
+      '江南 KTV 預訂',
+      '韓國 自由行 夜生活',
+    ],
   },
   'zh-cn': {
     back: '← 返回列表',
@@ -311,6 +360,19 @@ const DETAIL_I18N: Record<
       '请务必携带有效护照原件（韩国本地客人请携带身份证或驾驶证）。',
       '仅限年满20周岁人士入场，醉酒过度可能被拒绝入内。',
       '自驾停车需另付代客泊车费用。',
+    ],
+    seoTagHeading: '相关搜索标签 (SEO Tags)',
+    seoKeywords: [
+      '韩国 夜生活',
+      '首尔 夜生活',
+      '江南 夜生活',
+      '韩国 商务KTV',
+      '江南 商务KTV',
+      '首尔 商务KTV',
+      '韩国 KTV 价格',
+      '首尔 KTV 消费明细',
+      '江南 KTV 订房',
+      '韩国 娱乐会所',
     ],
   },
   en: {
@@ -366,6 +428,19 @@ const DETAIL_I18N: Record<
       'Guests must be 20 or older; entry may be restricted if heavily intoxicated.',
       'Valet parking incurs a separate fee when arriving by car.',
     ],
+    seoTagHeading: 'Related Topics & Keywords',
+    seoKeywords: [
+      'Seoul nightlife guide',
+      'Gangnam nightlife',
+      'Korea KTV lounge',
+      'Gangnam KTV booking',
+      'Seoul karaoke bar',
+      'Gangnam club VIP table',
+      'Gangnam KTV prices',
+      'How to book Seoul KTV',
+      'Best nightlife in Gangnam',
+      'Korean hostess bar guide',
+    ],
   },
 };
 
@@ -396,9 +471,14 @@ export async function generateMetadata({
   const description = spot.desc || spotAny.description || '';
   const imageUrl = spotAny.imageUrl || spotAny.image_url;
 
+  // 언어별 SEO 키워드 추출 (지정 언어가 없으면 한국어 기본값 사용)
+  const copy = DETAIL_I18N[lang] || DETAIL_I18N.ko;
+  const keywords = copy.seoKeywords || [];
+
   return {
     title,
     description,
+    keywords, // 검색 로봇 수집용 메타 키워드 등록
     alternates: {
       canonical: `${BASE_URL}/${lang}/spots/${slug}`,
       languages: {
@@ -913,7 +993,7 @@ async function SpotDetailContent({
           </div>
         </section>
 
-        {/* 7. 방문 전 필수 확인사항 */}
+{/* 7. 방문 전 필수 확인사항 */}
         <div style={{ background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '12px', padding: '16px', marginBottom: '28px' }}>
           <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#f87171', marginBottom: '6px' }}>
             ⚠️ {copy.noticeHeading}
@@ -925,6 +1005,47 @@ async function SpotDetailContent({
               </li>
             ))}
           </ul>
+        </div>
+
+        {/* 8. 연관 검색어 및 태그 (SEO & 유입 강화) */}
+        <div
+          style={{
+            background: '#131d31',
+            borderRadius: '12px',
+            padding: '16px',
+            border: '1px solid #1e293b',
+            marginBottom: '28px',
+          }}
+        >
+          <div
+            style={{
+              fontSize: '12px',
+              fontWeight: 'bold',
+              color: '#64748b',
+              marginBottom: '10px',
+              letterSpacing: '0.5px',
+            }}
+          >
+            🏷️ {copy.seoTagHeading}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            {copy.seoKeywords.map((kw, idx) => (
+              <span
+                key={idx}
+                style={{
+                  fontSize: '11px',
+                  color: '#94a3b8',
+                  background: '#1e293b',
+                  padding: '5px 10px',
+                  borderRadius: '6px',
+                  border: '1px solid #334155',
+                  lineHeight: '1.4',
+                }}
+              >
+                #{kw}
+              </span>
+            ))}
+          </div>
         </div>
       </main>
 
